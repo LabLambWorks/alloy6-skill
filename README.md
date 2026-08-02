@@ -1,6 +1,6 @@
 # Alloy 6 Agent Skill
 
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-compatible-111827)](https://agentskills.io/)
+[![skills.sh](https://skills.sh/b/lablambworks/alloy6-skill)](https://skills.sh/lablambworks/alloy6-skill)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A portable AI-agent skill for designing, reviewing, debugging, migrating, explaining, and verifying [Alloy 6](https://alloytools.org/) models.
@@ -10,7 +10,7 @@ A portable AI-agent skill for designing, reviewing, debugging, migrating, explai
 Install in the current project with the [Skills CLI](https://skills.sh/):
 
 ```sh
-npx skills add LabLambWorks/alloy6-skill --skill alloy6
+npx skills add LabLambWorks/alloy6-skill
 ```
 
 Target particular agents when needed:
