@@ -1,0 +1,55 @@
+{
+  "suite": "alloy6-real-world",
+  "sources": {
+    "nvidia-litmustestgen": {
+      "repository": "https://github.com/NVlabs/litmustestgen.git",
+      "revision": "580bd7434b7ca9206f0eccbdcffe6d212eeb0994",
+      "fixed_revision": "d9f60e255f36ea914faecff3ade9769fa7f26c7f",
+      "license": "BSD-3-Clause",
+      "license_path": "LICENSE",
+      "license_sha256": "73c9f4498cd4108eefca3bef5daf5968d50d7b5f97266e9b164beacb7c085667",
+      "provenance": "https://github.com/NVlabs/litmustestgen/pull/2"
+    },
+    "bitcoin-miniscript": {
+      "repository": "https://github.com/dgpv/miniscript-alloy-spec.git",
+      "revision": "2c4e286f21c90281015a893c19e9c2750b26bc27",
+      "fixed_revision": "96b2e0a326f54fc234fc071f90d44f65e3c9d390",
+      "license": "CC-BY-SA-4.0 for the specification",
+      "license_path": "SPECIFICATION_LICENSE",
+      "license_sha256": "0eccccc963cdb872c72cc613a23d722312e85f3b8deb0a00d6094954d2d3d66e",
+      "provenance": "https://github.com/dgpv/miniscript-alloy-spec/issues/1"
+    },
+    "riscv-rvwmo": {
+      "repository": "https://github.com/daniellustig/riscv-memory-model.git",
+      "revision": "98a5052e7338d7b05f183a78fa01393eb2e78b5f",
+      "fixed_revision": "e99df873797664cc6c87d546810a6b1850b00723",
+      "license": "No repository license detected; fetched transiently and not redistributed",
+      "provenance": "https://github.com/daniellustig/riscv-memory-model/commit/e99df873797664cc6c87d546810a6b1850b00723",
+      "normative_source": "https://docs.riscv.org/reference/isa/unpriv/rvwmo.html#_preserved_program_order"
+    },
+    "iotcom": {
+      "repository": "https://github.com/Mohannadcse/IoTCOM.git",
+      "revision": "fe75b8f1f9c9491fcbb7985ec04f06a6bb455025",
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "license_sha256": "c9f4e232e73dd54c3b2c463587fd1362768830034040ad24bfda2392428200a5",
+      "provenance": "https://github.com/Mohannadcse/IoTCOM"
+    },
+    "zk-rollup-security": {
+      "repository": "https://github.com/StefanosChaliasos/zk-rollup-security.git",
+      "revision": "984b3af6219bd54479677b7ce063efed92e794d0",
+      "fixed_revision": "4905206a6b5d318633bf1a566ce3b503b31a9a76",
+      "license": "No repository license detected; fetched transiently and not redistributed",
+      "provenance": "https://github.com/StefanosChaliasos/zk-rollup-security/commit/4905206a6b5d318633bf1a566ce3b503b31a9a76"
+    },
+    "alloytools-models": {
+      "repository": "https://github.com/AlloyTools/models.git",
+      "revision": "b9378ecf56a49ec65530a19214955e5203c26e08",
+      "fixed_revision": "4bbb69e64648ca2765a9547f69f70b0e2f1c6f98",
+      "license": "Apache-2.0",
+      "license_path": "LICENSE",
+      "license_sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+      "provenance": "https://github.com/AlloyTools/models/pull/29"
+    }
+  }
+}

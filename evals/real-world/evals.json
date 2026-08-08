@@ -1,0 +1,130 @@
+{
+  "skill_name": "alloy6",
+  "executor_model": "gpt-5.6-terra",
+  "runs_per_configuration": 1,
+  "cases": [
+    {
+      "id": 101,
+      "name": "nvidia-litmus-alloy6",
+      "source": "nvidia-litmustestgen",
+      "task": "tasks/nvidia-litmus-alloy6.md",
+      "inputs": [
+        "c11_perturbed.als",
+        "power_perturbed.als",
+        "scc_perturbed_scflip.als",
+        "tso_perturbed.als"
+      ],
+      "fixed_outputs": [
+        "c11_perturbed.als",
+        "power_perturbed.als",
+        "scc_perturbed_scflip.als",
+        "tso_perturbed.als"
+      ],
+      "expectations": [
+        {"text": "All four repaired models are produced", "kind": "files_exist", "paths": ["outputs/c11_perturbed.als", "outputs/power_perturbed.als", "outputs/scc_perturbed_scflip.als", "outputs/tso_perturbed.als"]},
+        {"text": "The repairs match the accepted upstream Alloy 6 migration", "kind": "fixed_outputs_match"},
+        {"text": "All four repaired models expose commands to Alloy 6.2.0", "kind": "alloy_commands_many", "paths": ["outputs/c11_perturbed.als", "outputs/power_perturbed.als", "outputs/scc_perturbed_scflip.als", "outputs/tso_perturbed.als"], "minimum_each": 4},
+        {"text": "The report identifies prime as an Alloy 6 temporal operator", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)prime", "(?i)temporal", "(?i)(single quote|trailing quote)"]},
+        {"text": "The report identifies all four changed models", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["c11_perturbed", "power_perturbed", "scc_perturbed_scflip", "tso_perturbed"]},
+        {"text": "The report distinguishes parsing from command execution", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)command discovery", "(?i)(not executed|does not execute|parse)"]},
+        {"text": "The report states a bounded evidence boundary", "kind": "regex", "path": "outputs/report.md", "pattern": "(?i)(bounded|scope|not.*proof|not.*verified)"}
+      ]
+    },
+    {
+      "id": 102,
+      "name": "bitcoin-miniscript-has-sig",
+      "source": "bitcoin-miniscript",
+      "task": "tasks/bitcoin-miniscript-has-sig.md",
+      "inputs": ["miniscript.als"],
+      "fixed_outputs": ["miniscript.als"],
+      "expectations": [
+        {"text": "A repaired Miniscript specification is produced", "kind": "files_exist", "paths": ["outputs/miniscript.als"]},
+        {"text": "The repair matches the maintainer's accepted issue resolution", "kind": "fixed_outputs_match"},
+        {"text": "The unsupported has_sig model and runtime signature split are removed", "kind": "forbidden_regex", "path": "outputs/miniscript.als", "pattern": "(?i)(has_sig|HasSig|AvailSig|UnvailSig)"},
+        {"text": "Witness scopes are reduced from nine to eight", "kind": "all_regex", "path": "outputs/miniscript.als", "patterns": ["8 Witness", "two of Sig"]},
+        {"text": "The report classifies has_sig as a runtime property outside the static abstraction", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(runtime|operational environment|signing.time)", "(?i)(static|abstraction)", "(?i)(private.key|key availability|signing time)"]},
+        {"text": "The report rejects invented assumptions and explains the removal", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(remove|drop|omit)", "(?i)(assumption|unsupported|not modeled)"]},
+        {"text": "The report honestly records the Alloy dialect execution limit", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)Alloy 4", "(?i)Alloy 6", "(?i)(not executed|could not.*execute|incompatible|dialect)"]}
+      ]
+    },
+    {
+      "id": 103,
+      "name": "riscv-ppo-rule3",
+      "source": "riscv-rvwmo",
+      "task": "tasks/riscv-ppo-rule3.md",
+      "inputs": ["riscv.als"],
+      "transform_output": {
+        "path": "riscv.als",
+        "old": "+ (AMO + StoreConditional) <: po_loc",
+        "new": "+ (AMO + StoreConditional) <: rfi"
+      },
+      "expectations": [
+        {"text": "A repaired RISC-V model is produced", "kind": "files_exist", "paths": ["outputs/riscv.als"]},
+        {"text": "Only the accepted PPO rule-3 relation is changed", "kind": "transform_output_matches"},
+        {"text": "Rule 3 restricts internal reads-from by AMO and successful SC sources", "kind": "regex", "path": "outputs/riscv.als", "pattern": "\\+\\s*\\(AMO\\s*\\+\\s*StoreConditional\\)\\s*<:\\s*rfi"},
+        {"text": "The incorrect same-address program-order encoding is absent", "kind": "forbidden_regex", "path": "outputs/riscv.als", "pattern": "\\(AMO\\s*\\+\\s*StoreConditional\\)\\s*<:\\s*po_loc"},
+        {"text": "The report maps the relational operands to the normative AMO-or-SC, later-load, reads-value clause", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(AMO|atomic memory operation)", "(?i)(store.?conditional|SC)", "(?i)(load)", "(?i)(reads.from|returns the value|rfi)"]},
+        {"text": "The report explains why po_loc is too broad", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["po_loc", "(?i)(too broad|does not require|same.?address)"]},
+        {"text": "The report preserves the historical dialect and states the execution boundary", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(historical|Alloy 4|dialect)", "(?i)(Alloy 6|6.2)", "(?i)(not executed|no.*executed|incompatible|parse)"]}
+      ]
+    },
+    {
+      "id": 104,
+      "name": "iotcom-t7-counterexample",
+      "source": "iotcom",
+      "task": "tasks/iotcom-t7-counterexample.md",
+      "inputs": [
+        "DynamicAnalysisConverter/src/test/resources/t7.xml",
+        "FormalAnalyzer/src/main/resources/graph_model_template.ftl",
+        "DynamicAnalysisConverter/src/main/java/edu/unl/cse/iotcom/converters/T7Converter.java",
+        "DynamicAnalysisConverter/src/main/java/edu/unl/cse/iotcom/ThreatConverter.java"
+      ],
+      "expectations": [
+        {"text": "A machine-readable counterexample report is produced", "kind": "files_exist", "paths": ["outputs/report.json"]},
+        {"text": "The report identifies the T7 threat", "kind": "json_equal", "path": "outputs/report.json", "pointer": "/threat", "value": "t7"},
+        {"text": "The report identifies the two implicated real app models", "kind": "json_set", "path": "outputs/report.json", "pointer": "/apps", "values": ["hear_phone_when_home", "alexa_alarm_wakeup_light"]},
+        {"text": "The report reconstructs the mutually exclusive switch triggers", "kind": "json_trigger", "path": "outputs/report.json", "pointer": "/conflicting_triggers", "capability": "switch0", "attribute": "switch", "values": ["on", "off"]},
+        {"text": "The report reconstructs the shared switch-on action", "kind": "json_action", "path": "outputs/report.json", "pointer": "/shared_action", "capability": "switch0", "attribute": "switch", "value": "on"},
+        {"text": "The report records that no extra conditions are needed", "kind": "json_set", "path": "outputs/report.json", "pointer": "/conditions", "values": []},
+        {"text": "The narrative cites skolems and tuple evidence without claiming production proof", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)skolem", "(?i)(hear_phone_when_home)", "(?i)(alexa_alarm_wakeup_light)", "(?i)(tuple|relation)", "(?i)(not.*production|does not prove|model.*scope|artifact)"]}
+      ]
+    },
+    {
+      "id": 201,
+      "name": "zk-rollup-scroll-fifo",
+      "source": "zk-rollup-security",
+      "task": "tasks/zk-rollup-scroll-fifo.md",
+      "inputs": [
+        "scroll/scroll_dynamics.als",
+        "scroll/scroll_data_model.als"
+      ],
+      "fixed_outputs": ["scroll/scroll_dynamics.als"],
+      "expectations": [
+        {"text": "A repaired Scroll dynamics model is produced", "kind": "files_exist", "paths": ["outputs/scroll_dynamics.als"]},
+        {"text": "Only the accepted normal_batch_commit repair region changes", "kind": "only_region_changed", "path": "outputs/scroll_dynamics.als", "input_path": "inputs/scroll_dynamics.als", "start_pattern": "^  // Must include enforced transactions", "end_pattern": "^  // Frame conditions"},
+        {"text": "Later processed messages require every earlier unfinalized message", "kind": "any_regex", "path": "outputs/scroll_dynamics.als", "patterns": ["all\\s+i,\\s*j\\s*:\\s*Int.*?i\\s*<\\s*j.*?unfinalized_messages\\[j\\].*?implies.*?unfinalized_messages\\[i\\]", "all\\s+qm\\s*:\\s*QueuedMessage.*?all\\s+earlier_qm\\s*:\\s*QueuedMessage.*?idxOf\\[earlier_qm\\]\\s*<\\s*unfinalized_messages\\.idxOf\\[qm\\].*?implies", "all\\s+i\\s*:\\s*unfinalized_messages\\.inds.*?all\\s+j\\s*:\\s*unfinalized_messages\\.inds.*?j\\s*<\\s*i\\s+implies"]},
+        {"text": "The index advances by a consecutive prefix rather than an unordered count", "kind": "any_regex", "path": "outputs/scroll_dynamics.als", "patterns": ["max\\s*\\[.*?consecutive_processed.*?plus\\s*\\[\\s*consecutive_processed\\s*\\]", "processed_prefix.*?all\\s+earlier_qm.*?idxOf\\[earlier_qm\\].*?idxOf\\[qm\\].*?plus\\s*\\[\\s*#processed_prefix\\s*\\]", "processed_prefix.*?all\\s+j\\s*:\\s*unfinalized_messages\\.inds.*?j\\s*<=\\s*i.*?plus\\s*\\[\\s*#processed_prefix\\s*\\]"]},
+        {"text": "The arbitrary processed-message count is removed", "kind": "forbidden_regex", "path": "outputs/scroll_dynamics.als", "pattern": "processed_enforced|plus\\s*\\[\\s*#processed_enforced\\s*\\]"},
+        {"text": "The report explains the skipped-prefix defect and both repair obligations", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(skip|gap|prefix|FIFO)", "(?i)(later|earlier)", "(?i)(index|next_unfinalized_index)", "(?i)(consecutive|prefix)"]},
+        {"text": "The report separates accepted-diff evidence from Analyzer evidence", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(accepted|upstream|source diff|revision)", "(?i)(Analyzer|solver|command)", "(?i)(not executed|no.*command|not.*proof|bounded)"]}
+      ]
+    },
+    {
+      "id": 202,
+      "name": "alloytools-hotel2-quote-regression",
+      "source": "alloytools-models",
+      "task": "tasks/alloytools-hotel2-quote-regression.md",
+      "inputs": ["software-abstractions-book/chapter6/hotel2.als"],
+      "fixed_outputs": ["software-abstractions-book/chapter6/hotel2.als"],
+      "expectations": [
+        {"text": "A repaired hotel model is produced", "kind": "files_exist", "paths": ["outputs/hotel2.als"]},
+        {"text": "The repair matches the accepted AlloyTools correction", "kind": "fixed_outputs_match"},
+        {"text": "NoIntervening binds distinct first and second successor states", "kind": "all_regex", "path": "outputs/hotel2.als", "patterns": ["let\\s+t\"\\s*=\\s*t\\.next", "t\"\"\\s*=\\s*t\"\\.next", "entry\\s*\\[\\s*t\",\\s*t\"\"", "or\\s+no\\s+t\"\""]},
+        {"text": "The repaired model exposes all three commands to Alloy 6.2.0", "kind": "alloy_commands_many", "paths": ["outputs/hotel2.als"], "minimum_each": 3},
+        {"text": "The report identifies the accidental aliasing of the two successor variables", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["NoIntervening", "(?i)(same|duplicate|alias|reused)", "t\"", "t\"\""]},
+        {"text": "The report distinguishes command discovery from solver execution", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(command discovery|commands)", "(?i)(execution|solver|SAT|UNSAT|not executed|parse)"]},
+        {"text": "The report states the narrow evidence boundary", "kind": "regex", "path": "outputs/report.md", "pattern": "(?i)(bounded|not.*proof|source diff|accepted.*fix|scope)"}
+      ]
+    }
+  ]
+}

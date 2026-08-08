@@ -10,6 +10,7 @@
   "revisions": {
     "alloy6_start": "abaca9dcb42d0d94a711aa37d3fecf99b65afeb5",
     "alloy6_skill_version": "1.1.0",
+    "alloy6_real_world_skill_version": "1.2.0",
     "upstream_devbox": "f327528c8e126018f2f8924332b729b12193067f"
   },
   "rounds": [
@@ -31,11 +32,31 @@
       "cases": 3,
       "alloy6": {"passed": 21, "total": 21, "pass_rate": 1.0},
       "external-both": {"passed": 21, "total": 21, "pass_rate": 1.0}
+    },
+    {
+      "name": "real-world-discovery-pre-retune",
+      "cases": 4,
+      "alloy6": {"passed": 25, "total": 28, "pass_rate": 0.8929},
+      "alloy-more": {"passed": 25, "total": 28, "pass_rate": 0.8929}
+    },
+    {
+      "name": "real-world-riscv-retune-target",
+      "cases": 1,
+      "alloy6": {"passed": 7, "total": 7, "pass_rate": 1.0, "independent_runs": 2},
+      "alloy-more": {"passed": 4, "total": 7, "pass_rate": 0.5714}
+    },
+    {
+      "name": "real-world-held-out",
+      "cases": 2,
+      "alloy6": {"passed": 14, "total": 14, "pass_rate": 1.0},
+      "alloy-more": {"passed": 14, "total": 14, "pass_rate": 1.0}
     }
   ],
   "limitations": [
     "One run per configuration per case",
     "Three challenge cases independently repeated only for Alloy6",
+    "Only the revised Alloy6 RISC-V real-world result was independently repeated",
+    "RISC-V is a disclosed retune target; the two real-world held-out cases tied",
     "Automatic-routing round timing excluded because two exact durations were not persisted",
     "All model-checking claims remain bounded by each command's scopes and temporal horizon"
   ]

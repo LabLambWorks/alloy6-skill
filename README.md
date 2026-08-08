@@ -36,6 +36,8 @@ npx skills add LabLambWorks/alloy6-skill --list
 - Assertions, scopes, witnesses, counterexamples, vacuity checks, and honest evidence reports.
 - Authentication, authorization, capability, protocol, and attacker models.
 - Deliberate migration from explicit `State`/`Time` idioms used by older Alloy models.
+- Narrow maintenance of large historical models against issues, standards, papers, and accepted patches.
+- Analyzer XML witness slicing with raw-atom versus application-identifier traceability.
 - Alloy Analyzer GUI and Alloy 6.2.0 command-line workflows.
 - Literate Alloy in Markdown, event depiction, message-identity trade-offs, and cross-state temporal pitfalls.
 
@@ -62,13 +64,17 @@ skills/alloy6/
 │   ├── structural-access.als
 │   ├── temporal-capability.als
 │   └── protocol-events.als
-└── references/
-    ├── analysis-debugging.md
-    ├── legacy-migration.md
-    ├── relational-modeling.md
-    ├── security-modeling.md
-    ├── sources.md
-    └── temporal-modeling.md
+├── references/
+│   ├── analysis-debugging.md
+│   ├── legacy-migration.md
+│   ├── maintenance-existing-models.md
+│   ├── relational-modeling.md
+│   ├── security-modeling.md
+│   ├── sources.md
+│   └── temporal-modeling.md
+└── scripts/
+    ├── alloy_xml_slice.py
+    └── test_alloy_xml_slice.py
 ```
 
 The repository keeps one canonical portable copy at `skills/alloy6/`. The Skills CLI maps it to `.agents/skills/alloy6/` or another agent-specific location during installation. For a manual universal project install, copy `skills/alloy6/` to `.agents/skills/alloy6/` in the target project.
@@ -96,15 +102,16 @@ The bundled examples contain explicit expected outcomes and can be used as fail-
 
 ## Evaluation
 
-The repository includes seven complex generation, repair, migration, and adversarial-review cases plus a fresh-process benchmark runner under [`evals/`](evals/). Each quality grade combines case-specific structural checks with fail-closed Alloy 6.2.0 execution of every declared `expect` command.
+The repository includes authored stress cases plus a provenance-locked real-world suite under [`evals/`](evals/). The real-world cases fetch exact public revisions and use accepted fixes, normative text, or actual Analyzer artifacts rather than invented defects.
 
 The 2026-08-09 evaluation found:
 
 - Alloy6: 28/28 assertions versus 27/28 without an Alloy skill.
 - Alloy6: 21/21 versus 18/21 with both upstream comparison skills installed under automatic routing.
 - Alloy6 and the comparison configuration both scored 21/21 when the comparison agent was forced to read both upstream skills completely; Alloy6 used fewer model tokens.
+- On six real public cases, the initial four-case discovery round exposed a shared RISC-V repair miss. After tuning, Alloy6 reproduced that accepted repair at 7/7 versus 4/7 for `alloy-more`; both skills scored 14/14 on two held-out upstream corrections.
 
-These are controlled early results from one run per configuration, not a statistically powered benchmark. The three hardest Alloy6 cases were independently repeated once and passed 21/21 again. See the [evaluation report](evals/results/2026-08-09.md) for case coverage, upstream provenance, timing limitations, and the exact evidence boundary.
+These are controlled early results from one run per configuration, not a statistically powered benchmark. See the [authored-case report](evals/results/2026-08-09.md) and [real-world report](evals/results/2026-08-09-real-world.md) for provenance, benchmark corrections, and the exact evidence boundary.
 
 ## Sources
 

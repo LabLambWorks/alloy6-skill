@@ -6,7 +6,7 @@ license: MIT
 compatibility: Alloy Analyzer 6.x. CLI verification requires Java and the Alloy distribution JAR; authoring and review require no additional tools.
 metadata:
   author: LabLambWorks
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Alloy 6
@@ -18,6 +18,7 @@ Create models that expose assumptions and find counterexamples. Treat Analyzer r
 - Read [relational-modeling.md](references/relational-modeling.md) for every authoring, explanation, or review task.
 - Read [temporal-modeling.md](references/temporal-modeling.md) when anything changes over time or the model uses `var`, prime, temporal operators, actions, or traces.
 - Read [analysis-debugging.md](references/analysis-debugging.md) before executing commands, interpreting results, debugging an unsatisfiable model, or making a verification claim.
+- Read [maintenance-existing-models.md](references/maintenance-existing-models.md) when repairing a model from an issue, paper, standard, accepted patch, or Analyzer XML instance, especially when the requested change must remain narrow.
 - Read [legacy-migration.md](references/legacy-migration.md) for pre-6 models, `util/ordering[State]`, or Alloy 4-to-6 migration.
 - Read [security-modeling.md](references/security-modeling.md) for authentication, authorization, capabilities, attacker knowledge, or adversarial modeling.
 - Read [sources.md](references/sources.md) when provenance, version routing, or further study matters.
@@ -42,6 +43,7 @@ Never say “proved safe” from an ordinary bounded check. Say “no counterexa
 ### 1. Frame the question
 
 - Inspect existing `.als` files, Markdown files with fenced Alloy, project instructions, and Analyzer version before editing.
+- For maintenance work, lock the source revision, target dialect, accepted behavior, allowed files, and execution baseline before editing. Search for existing relations that already name each requirement clause; prefer those vocabulary elements over an inline reimplementation.
 - State the system boundary, intended claim, excluded details, and assumptions.
 - Classify the model as structural, behavioral, or a legacy explicit-state model.
 - If information is missing but a safe default exists, state the assumption and proceed. Ask only when different answers would materially change the model.
