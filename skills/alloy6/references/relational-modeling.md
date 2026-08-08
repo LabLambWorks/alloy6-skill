@@ -40,6 +40,30 @@ sig OnCall in Person {}
 
 Use arrow multiplicities when constraints apply to multiple columns, but prefer ordinary quantification when it is easier to audit.
 
+## Four meanings of `disj`
+
+`disj` is overloaded by where it appears. Read the declaration before assuming it only means distinct quantified atoms.
+
+```alloy
+all disj a, b: Account | a.key != b.key
+
+sig Worker {
+  primary: disj one Lock,
+  disj left, right: lone Lock
+}
+
+fact NoRepeatedExpressions {
+  disj[Worker.primary, Worker.left, Worker.right]
+}
+```
+
+- `all disj a, b: Account` requires the quantified variables to denote distinct atoms.
+- `primary: disj one Lock` makes the field injective across different `Worker` atoms: their `primary` values cannot overlap.
+- `disj left, right: lone Lock` makes those fields disjoint for each declaring `Worker`; it does not make either field injective across workers.
+- `disj[e1, e2, ...]` is true when the expression values are pairwise disjoint.
+
+Declaration-level `disj` can be concise, but use an explicit fact when readers need to see which owner or field dimension is being constrained.
+
 ## Core relational operators
 
 | Syntax | Meaning | Typical use |
@@ -136,6 +160,36 @@ fun writableBy[d: Document]: set Principal {
 ```
 
 Storing both source and derived relations creates a consistency obligation and enlarges the search space.
+
+### Choose message identity deliberately
+
+Represent a simple in-flight message as a tuple when sender, receiver, and payload completely characterize it:
+
+```alloy
+one sig Network {
+  var pending: Node -> Node -> Payload
+}
+```
+
+This avoids adding identity atoms merely to carry fields. Use a `Message` signature instead when two otherwise identical messages must coexist, or when a message has its own provenance, retry count, acknowledgement, ordering, or lifecycle. State the trade-off; neither representation is universally faster or immune to scope mistakes.
+
+### Guard branches that require witnesses
+
+Do not combine an empty-set implication with an unconditional existential from that same set:
+
+```alloy
+// Unsatisfiable when candidates is empty.
+(no candidates implies fallback) and (some x: candidates | choose[x])
+
+// The witness is required only in the nonempty branch.
+no candidates implies fallback else some x: candidates | choose[x]
+```
+
+When the branches produce expressions rather than formulas, use `condition => thenExpr else elseExpr`; when they are formulas, an explicit guarded disjunction can be easier to audit.
+
+### Keep module names and visibility intentional
+
+Use `module path/name` when a model is imported by other files, and keep the module name aligned with its source path. `private` limits a declaration to its module. Do not use reserved words such as `seq` or Alloy 6 temporal operators as identifiers; rename legacy collisions rather than relying on parser recovery.
 
 ### Make the universe explicit
 

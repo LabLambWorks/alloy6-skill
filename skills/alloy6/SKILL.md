@@ -1,12 +1,12 @@
 ---
 name: alloy6
 description: >-
-  Design, write, review, debug, migrate, explain, and verify Alloy 6 models. Use this skill whenever the user explicitly mentions the Alloy language, Alloy 6, Alloy Analyzer, an .als file, an existing Alloy model, learning or teaching Alloy, or asks to express a relational, temporal, access-control, protocol, or security problem specifically in Alloy. Also use it when relevant workspace files are Alloy models or when modernizing pre-Alloy-6 explicit State/Time models. Do not use it for SQL or relational databases, TLA+, generic predicates/assertions, Grafana Alloy configuration, or metal alloys unless the user explicitly requests an Alloy model.
+  Design, write, review, debug, migrate, explain, and verify Alloy 6 models. Use this skill whenever the user explicitly mentions the Alloy language, Alloy 6, Alloy Analyzer, an .als file, a Markdown file containing fenced Alloy, an existing Alloy model, learning or teaching Alloy, or asks to express a relational, temporal, access-control, protocol, or security problem specifically in Alloy. Also use it when relevant workspace files are Alloy models or when modernizing pre-Alloy-6 explicit State/Time models. Do not use it for SQL or relational databases, TLA+, generic predicates/assertions, Grafana Alloy configuration, or metal alloys unless the user explicitly requests an Alloy model.
 license: MIT
 compatibility: Alloy Analyzer 6.x. CLI verification requires Java and the Alloy distribution JAR; authoring and review require no additional tools.
 metadata:
   author: LabLambWorks
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Alloy 6
@@ -22,7 +22,7 @@ Create models that expose assumptions and find counterexamples. Treat Analyzer r
 - Read [security-modeling.md](references/security-modeling.md) for authentication, authorization, capabilities, attacker knowledge, or adversarial modeling.
 - Read [sources.md](references/sources.md) when provenance, version routing, or further study matters.
 
-Use [structural-access.als](examples/structural-access.als) and [temporal-capability.als](examples/temporal-capability.als) as small syntax patterns, not domain requirements.
+Use [structural-access.als](examples/structural-access.als), [temporal-capability.als](examples/temporal-capability.als), and [protocol-events.als](examples/protocol-events.als) as small syntax patterns, not domain requirements.
 
 ## Correctness contract
 
@@ -41,7 +41,7 @@ Never say “proved safe” from an ordinary bounded check. Say “no counterexa
 
 ### 1. Frame the question
 
-- Inspect existing `.als` files, project instructions, and Analyzer version before editing.
+- Inspect existing `.als` files, Markdown files with fenced Alloy, project instructions, and Analyzer version before editing.
 - State the system boundary, intended claim, excluded details, and assumptions.
 - Classify the model as structural, behavioral, or a legacy explicit-state model.
 - If information is missing but a safe default exists, state the assumption and proceed. Ask only when different answers would materially change the model.
@@ -109,7 +109,7 @@ Turn important counterexamples into named regression commands with `expect` anno
 
 For an implementation task, return:
 
-1. The created or edited `.als` path.
+1. The created or edited `.als` or Alloy-containing Markdown path.
 2. Assumptions and abstraction boundary.
 3. Analyzer evidence in a compact command/result list.
 4. The honest claim boundary: what was checked and what remains outside the model.

@@ -77,6 +77,31 @@ Do not use a selected-command invocation as the only CI gate; execute every comm
 
 Do not enable arithmetic overflow prevention merely to make a command pass; it removes overflowing instances and can hide a real modeling error.
 
+## Literate Alloy in Markdown
+
+Alloy 6 can extract models from Markdown. The file must start with YAML frontmatter delimited by `---`, followed by one or more fences whose opener is exactly ````alloy`. A `title:` key is optional. Only Alloy-fenced content is analyzed, so prose and other code fences do not become part of the model.
+
+````markdown
+---
+title: Optional human-facing title
+---
+
+```alloy
+module model
+sig A {}
+run { some A } for exactly 1 A expect 1
+```
+````
+
+Pass the `.md` path to both CLI stages exactly as an `.als` path:
+
+```sh
+java -jar "$ALLOY_JAR" commands path/to/model.md
+java -jar "$ALLOY_JAR" exec -q -t none -o - path/to/model.md
+```
+
+If the command list is empty, first check the initial frontmatter delimiters and exact lowercase `alloy` fence before debugging the model itself.
+
 ## Verification ladder
 
 1. Parse the model and fix all warnings that lack an explicit justification.

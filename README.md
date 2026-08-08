@@ -37,6 +37,7 @@ npx skills add LabLambWorks/alloy6-skill --list
 - Authentication, authorization, capability, protocol, and attacker models.
 - Deliberate migration from explicit `State`/`Time` idioms used by older Alloy models.
 - Alloy Analyzer GUI and Alloy 6.2.0 command-line workflows.
+- Literate Alloy in Markdown, event depiction, message-identity trade-offs, and cross-state temporal pitfalls.
 
 ## Example requests
 
@@ -59,7 +60,8 @@ skills/alloy6/
 ├── SKILL.md
 ├── examples/
 │   ├── structural-access.als
-│   └── temporal-capability.als
+│   ├── temporal-capability.als
+│   └── protocol-events.als
 └── references/
     ├── analysis-debugging.md
     ├── legacy-migration.md
@@ -92,9 +94,21 @@ npx skills add . --list
 
 The bundled examples contain explicit expected outcomes and can be used as fail-closed Alloy Analyzer smoke tests.
 
+## Evaluation
+
+The repository includes seven complex generation, repair, migration, and adversarial-review cases plus a fresh-process benchmark runner under [`evals/`](evals/). Each quality grade combines case-specific structural checks with fail-closed Alloy 6.2.0 execution of every declared `expect` command.
+
+The 2026-08-09 evaluation found:
+
+- Alloy6: 28/28 assertions versus 27/28 without an Alloy skill.
+- Alloy6: 21/21 versus 18/21 with both upstream comparison skills installed under automatic routing.
+- Alloy6 and the comparison configuration both scored 21/21 when the comparison agent was forced to read both upstream skills completely; Alloy6 used fewer model tokens.
+
+These are controlled early results from one run per configuration, not a statistically powered benchmark. The three hardest Alloy6 cases were independently repeated once and passed 21/21 again. See the [evaluation report](evals/results/2026-08-09.md) for case coverage, upstream provenance, timing limitations, and the exact evidence boundary.
+
 ## Sources
 
-The skill synthesizes the [Alloy documentation](https://alloytools.org/documentation.html), [Alloy day course](https://alloytools.org/tutorials/day-course/), [Practical Alloy](https://practicalalloy.github.io/), and the official [simple web-attack model](https://alloytools.org/models/simple-webattack.html). Detailed provenance and topic routing live in [`references/sources.md`](skills/alloy6/references/sources.md).
+The skill synthesizes the [Alloy documentation](https://alloytools.org/documentation.html), [Alloy day course](https://alloytools.org/tutorials/day-course/), [Practical Alloy](https://practicalalloy.github.io/), the official [simple web-attack model](https://alloytools.org/models/simple-webattack.html), and independently rewritten ideas from Paul deGrandis's community Alloy skills. Detailed provenance and topic routing live in [`references/sources.md`](skills/alloy6/references/sources.md).
 
 ## Contributing
 

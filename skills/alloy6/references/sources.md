@@ -9,6 +9,7 @@ This skill was synthesized from the user-supplied sources and checked against cu
 - [Official download page](https://alloytools.org/download.html): current distribution routing.
 - [Alloy 6.2.0 release](https://github.com/AlloyTools/org.alloytools.alloy/releases/tag/v6.2.0): version-pinned distribution and CLI/LSP release notes. The official site listed 6.2.0 as latest when this skill was built.
 - [Version-pinned parser grammar](https://github.com/AlloyTools/org.alloytools.alloy/blob/v6.2.0/org.alloytools.alloy.core/parser/Alloy.cup) and [lexer](https://github.com/AlloyTools/org.alloytools.alloy/blob/v6.2.0/org.alloytools.alloy.core/parser/Alloy.lex): exact 6.2.0 implementation syntax.
+- [Version-pinned Markdown extractor](https://github.com/AlloyTools/org.alloytools.alloy/blob/v6.2.0/org.alloytools.alloy.core/src/main/java/edu/mit/csail/sdg/parser/MarkdownHandler.java): exact frontmatter and fenced-block handling for literate Alloy files.
 
 The user-supplied [documentation page](https://alloytools.org/documentation.html) is a directory, not the best current-version authority: it still links directly to 6.0.0 and routes to some Alloy 4 or explicitly outdated material. Use it to find the reference, API docs, FAQ, grammar, and examples; verify versions at the official download/release pages.
 
@@ -44,3 +45,10 @@ All four decks identify themselves as Alloy Analyzer 4. Keep their relational pr
 - [2018 creation commit](https://github.com/AlloyTools/alloytools.github.io/commit/d5951b395bf28ca6984ef0f50e7e356bcbbc7bf7)
 
 The model predates Alloy 6. Use it as a security-assumption and counterexample case study, not as copy-ready Alloy 6 code.
+
+## Community skill comparison
+
+- [Paul deGrandis's `alloy` skill](https://github.com/ohpauleez/devbox/blob/main/.opencode/skills/alloy/SKILL.md)
+- [Paul deGrandis's `alloy-more` skill](https://github.com/ohpauleez/devbox/blob/main/.opencode/skills/alloy-more/SKILL.md)
+
+These MIT-licensed community skills prompted the independently rewritten sections on `disj`, message representation, exact trace tails, event depiction, literate Markdown, and cross-state pitfalls. Their examples and strong semantic claims were not copied blindly; adopted patterns were checked against Alloy 6.2.0 and the primary sources above.

@@ -1,0 +1,42 @@
+{
+  "date": "2026-08-09",
+  "executor": {
+    "cli": "codex 0.147.0",
+    "model": "gpt-5.6-terra",
+    "reasoning_effort": "high",
+    "runs_per_configuration_per_case": 1
+  },
+  "analyzer": "Alloy 6.2.0",
+  "revisions": {
+    "alloy6_start": "abaca9dcb42d0d94a711aa37d3fecf99b65afeb5",
+    "alloy6_skill_version": "1.1.0",
+    "upstream_devbox": "f327528c8e126018f2f8924332b729b12193067f"
+  },
+  "rounds": [
+    {
+      "name": "no-skill-baseline",
+      "cases": 4,
+      "alloy6": {"passed": 28, "total": 28, "pass_rate": 1.0},
+      "no-skill": {"passed": 27, "total": 28, "pass_rate": 0.9643}
+    },
+    {
+      "name": "upstream-automatic-routing",
+      "cases": 3,
+      "alloy6": {"passed": 21, "total": 21, "pass_rate": 1.0},
+      "external-suite": {"passed": 18, "total": 21, "pass_rate": 0.8571},
+      "routing_observation": "alloy loaded in all three runs; alloy-more loaded in zero"
+    },
+    {
+      "name": "upstream-forced-both",
+      "cases": 3,
+      "alloy6": {"passed": 21, "total": 21, "pass_rate": 1.0},
+      "external-both": {"passed": 21, "total": 21, "pass_rate": 1.0}
+    }
+  ],
+  "limitations": [
+    "One run per configuration per case",
+    "Three challenge cases independently repeated only for Alloy6",
+    "Automatic-routing round timing excluded because two exact durations were not persisted",
+    "All model-checking claims remain bounded by each command's scopes and temporal horizon"
+  ]
+}

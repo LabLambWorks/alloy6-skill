@@ -124,6 +124,20 @@ Past operators at state 0 are usually useless unless nested under a future opera
 
 `until` requires its right side to happen. Use `releases` when the right side is allowed to remain true forever.
 
+## Cross-state binding trap
+
+A `let` binding is substitution, not a frozen snapshot. Moving a formula under `after` also moves evaluation of an expression substituted through a `let`:
+
+```alloy
+// Does not preserve the current value as a snapshot.
+let old = Service.active | after (Service.active = old)
+
+// Compares the next value with the current value.
+Service.active' = Service.active
+```
+
+Use prime for adjacent-state expression comparisons. Future and past temporal operators apply to formulas, so do not write `before Service.active` or treat `after expression` as a relational value.
+
 ## Stuttering and progress
 
 Alloy traces are infinite. A stutter action lets the modeled subsystem remain unchanged while the surrounding world advances and lets deadlocked states extend into an infinite trace.
@@ -198,6 +212,8 @@ run LoginThenIssue {
 
 For an exact sequence, `p; q; r` abbreviates nested `after` formulas. Remember that action predicates may overlap unless their guards or an explicit exclusivity constraint prevent it.
 
+An exact prefix does not constrain the infinite tail. Add `; always stutter` only when the scenario intends no later changes. Leave the tail open when the purpose is to explore legal continuations.
+
 When the domain requires exactly one event per transition, enforce both event-kind and parameter-binding exclusivity. For the running example:
 
 ```alloy
@@ -207,4 +223,21 @@ pred nextExclusive {
 }
 ```
 
-For larger models, an explicit event tag or derived event relation is easier to visualize and audit than many pairwise exclusions.
+For larger models, derived event views are easier to visualize and audit than many pairwise exclusions. Preserve action parameters as well as the event kind:
+
+```alloy
+enum EventKind { ActivateEvent, IdleEvent }
+
+fun activateBindings: User -> Token {
+  { u: User, t: Token | activate[u, t] }
+}
+
+fun eventKinds: set EventKind {
+  { e: EventKind |
+    (e = ActivateEvent and some activateBindings) or
+    (e = IdleEvent and stutter)
+  }
+}
+```
+
+Checking only `one eventKinds` can miss two simultaneous parameter bindings of the same action kind. When one concrete event per transition is required, also require `lone activateBindings` (and the corresponding relation for every parameterized action), then run a witness that exercises each event kind.

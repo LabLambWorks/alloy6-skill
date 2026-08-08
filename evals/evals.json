@@ -1,0 +1,126 @@
+{
+  "skill_name": "alloy6",
+  "executor_model": "gpt-5.6-terra",
+  "runs_per_configuration": 1,
+  "cases": [
+    {
+      "id": 1,
+      "name": "literate-document-lifecycle",
+      "task": "cases/literate-document-lifecycle/TASK.md",
+      "inputs": [],
+      "output_model": "outputs/solution.md",
+      "minimum_commands": 3,
+      "expectations": [
+        {"text": "A literate Alloy Markdown model is produced", "kind": "file_exists", "path": "outputs/solution.md"},
+        {"text": "The Markdown starts with frontmatter and contains an exact alloy fence", "kind": "all_regex", "path": "outputs/solution.md", "patterns": ["\\A---\\n", "(?m)^```alloy$"]},
+        {"text": "The model exposes event kinds and parameter bindings", "kind": "all_regex", "path": "outputs/solution.md", "patterns": ["EventKind", "(?:share|delete|upload)Bindings"]},
+        {"text": "The exact scenario constrains its infinite tail", "kind": "regex", "path": "outputs/solution.md", "pattern": "(?:;\\s*always\\s+stutter|after\\s+always\\s+stutter)"},
+        {"text": "The model keeps requirements out of global facts", "kind": "forbidden_regex", "path": "outputs/solution.md", "pattern": "(?m)^\\s*fact\\b"},
+        {"text": "All declared Alloy commands match their expect values", "kind": "alloy_exec"},
+        {"text": "The report states the bounded evidence boundary", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)scope", "(?i)(horizon|steps)", "(?i)no counterexample found"]}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "repair-cross-state-cache",
+      "task": "cases/repair-cross-state-cache/TASK.md",
+      "inputs": ["cases/repair-cross-state-cache/flawed-cache.als"],
+      "output_model": "outputs/solution.als",
+      "minimum_commands": 4,
+      "expectations": [
+        {"text": "A repaired Alloy model is produced", "kind": "file_exists", "path": "outputs/solution.als"},
+        {"text": "Adjacent-state equality uses prime rather than a let snapshot", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["Cache\\.entries'\\s*=\\s*Cache\\.entries", "(?m)^pred\\s+stutter\\b"]},
+        {"text": "The faulty snapshot idiom is removed", "kind": "forbidden_regex", "path": "outputs/solution.als", "pattern": "let\\s+(old|snapshot)\\s*=.*after"},
+        {"text": "Event-kind and parameter-binding exclusivity are explicit", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["EventKind", "(?i)((?:put|evict)Bindings|binding\\s*:\\s*lone\\s+Key)", "(?i)((?:one|lone)\\s+(?:put|evict)Bindings|one\\s+Cache\\.binding|Cache\\.binding\\s*=)"]},
+        {"text": "Fairness is named and limited to the liveness claim", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["pred\\s+\\w*[Ff]air\\w*", "(?is)assert\\s+\\w+\\s*\\{.*?eventually"]},
+        {"text": "All declared Alloy commands match their expect values", "kind": "alloy_exec"},
+        {"text": "The report explains why let does not freeze state", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)let", "(?i)(substitution|snapshot)", "(?i)(prime|adjacent-state|entries')"]}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "multi-tenant-delegation",
+      "task": "cases/multi-tenant-delegation/TASK.md",
+      "inputs": [],
+      "output_model": "outputs/solution.als",
+      "minimum_commands": 4,
+      "expectations": [
+        {"text": "A structural Alloy model is produced", "kind": "file_exists", "path": "outputs/solution.als"},
+        {"text": "Field declarations use both injective and sibling-field disj forms", "kind": "all_regex", "path": "outputs/solution.als", "patterns": [":\\s*disj\\s+(?:one|lone|some|set)\\s+User", "disj\\s+primaryContact\\s*,\\s*backupContact"]},
+        {"text": "The model distinguishes nonempty subset from mere overlap", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["approvedMembers\\s*:\\s*some\\s+User", "approvedMembers\\s+in\\s+\\w+\\.members"]},
+        {"text": "Delegation acyclicity uses relational closure", "kind": "regex", "path": "outputs/solution.als", "pattern": "(?s)(?:no\\s+\\w+\\s*:\\s*User\\s*\\|.*\\^|no\\s+iden\\s*&\\s*\\^)"},
+        {"text": "The witness includes two tenants and allows a shared backup contact", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["exactly\\s+2\\s+Tenant", "primaryContact.*backupContact|backupContact.*backupContact"]},
+        {"text": "All declared Alloy commands match their expect values", "kind": "alloy_exec"},
+        {"text": "The report separates assumptions, claims, and bounded evidence", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)assumption", "(?i)claim", "(?i)scope"]}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "legacy-web-migration",
+      "task": "cases/legacy-web-migration/TASK.md",
+      "inputs": ["cases/legacy-web-migration/legacy-web.als"],
+      "output_model": "outputs/solution.als",
+      "minimum_commands": 4,
+      "expectations": [
+        {"text": "A native Alloy 6 model is produced", "kind": "file_exists", "path": "outputs/solution.als"},
+        {"text": "The ordered State idiom is removed", "kind": "forbidden_regex", "path": "outputs/solution.als", "pattern": "util/ordering|sig\\s+State\\b"},
+        {"text": "Native temporal state and transitions are explicit", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["\\bvar\\b", "'\\s*=", "always\\s+next", "pred\\s+stutter"]},
+        {"text": "The migrated model checks attacker login and purchase separately", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["assert\\s+AttackerCannotLogin", "assert\\s+AttackerCannotBuy"]},
+        {"text": "A nontrivial attack witness remains satisfiable", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["run\\s+\\w*(Attack|Attacker)\\w*", "expect\\s+1"]},
+        {"text": "All declared Alloy commands match their expect values", "kind": "alloy_exec"},
+        {"text": "The report distinguishes finite ordered states from Alloy 6 lasso traces", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)ordered", "(?i)lasso", "(?i)(scope|steps)"]}
+      ]
+    },
+    {
+      "id": 5,
+      "name": "reliable-duplicate-delivery",
+      "task": "cases/reliable-duplicate-delivery/TASK.md",
+      "inputs": [],
+      "output_model": "outputs/solution.als",
+      "minimum_commands": 5,
+      "expectations": [
+        {"text": "A reliable-delivery Alloy model is produced", "kind": "file_exists", "path": "outputs/solution.als"},
+        {"text": "Messages are atoms with independent identity and lifecycle", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["sig\\s+Message\\s*\\{", "sender\\s*:\\s*one\\s+Node", "receiver\\s*:\\s*one\\s+Node", "payload\\s*:\\s*one\\s+Payload", "(?i)var\\s+(?:sig\\s+)?(?:pending|delivered|acknowledged|acked)"]},
+        {"text": "A witness contains two distinct messages with identical endpoints and payload", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["some\\s+disj\\s+\\w+\\s*,\\s*\\w+\\s*:\\s*Message", "\\.sender\\s*=", "\\.receiver\\s*=", "\\.payload\\s*="]},
+        {"text": "Every action has a parameter-preserving derived binding relation", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["(?i)(sendBindings?|actionBinding|parameterBinding)", "(?i)(deliverBindings?|actionBinding|parameterBinding)", "(?i)(ackBindings?|actionBinding|parameterBinding)", "(?i)(retryBindings?|actionBinding|parameterBinding)"]},
+        {"text": "Fairness is named and scoped to delivery acknowledgement liveness", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["pred\\s+\\w*[Ff]air\\w*", "(?i)assert\\s+\\w*(?:eventual\\w*ack|ack\\w*eventual)\\w*"]},
+        {"text": "All declared Alloy commands match their expect values", "kind": "alloy_exec"},
+        {"text": "The report explains why tuple messages are insufficient here", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(identity|distinct atoms|separate lifecycle)", "(?i)(duplicate|identical)", "(?i)(atom|signature)", "(?i)(scope|steps)"]}
+      ]
+    },
+    {
+      "id": 6,
+      "name": "mutable-session-population",
+      "task": "cases/mutable-session-population/TASK.md",
+      "inputs": [],
+      "output_model": "outputs/solution.als",
+      "minimum_commands": 3,
+      "expectations": [
+        {"text": "A mutable-population Alloy model is produced", "kind": "file_exists", "path": "outputs/solution.als"},
+        {"text": "Login creates a next-state Session atom and logout removes a current atom", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["var\\s+sig\\s+Session", "Session'\\s*-\\s*Session", "Session'\\s*=\\s*Session\\s*\\+", "Session'\\s*=\\s*Session\\s*-" ]},
+        {"text": "No let binding is used as a cross-state snapshot", "kind": "forbidden_regex", "path": "outputs/solution.als", "pattern": "let\\s+(old|snapshot)\\s*=.*after"},
+        {"text": "Session creation, logout, and idle events retain parameter bindings", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["loginBindings", "logoutBindings", "EventKind", "stutter"]},
+        {"text": "The exact login-logout scenario constrains its tail", "kind": "regex", "path": "outputs/solution.als", "pattern": ";\\s*always\\s+stutter"},
+        {"text": "All declared Alloy commands match their expect values", "kind": "alloy_exec"},
+        {"text": "The report explains current versus next mutable populations", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)current", "(?i)(next|Session')", "Session'\\s*-\\s*Session", "(?i)(scope|steps)"]}
+      ]
+    },
+    {
+      "id": 7,
+      "name": "do-not-invent-stutter",
+      "task": "cases/do-not-invent-stutter/TASK.md",
+      "inputs": ["cases/do-not-invent-stutter/alternating-ring.als"],
+      "output_model": "outputs/solution.als",
+      "minimum_commands": 4,
+      "expectations": [
+        {"text": "A reviewed Alloy model is produced", "kind": "file_exists", "path": "outputs/solution.als"},
+        {"text": "The total transition system remains stutter-free", "kind": "forbidden_regex", "path": "outputs/solution.als", "pattern": "pred\\s+stutter\\b"},
+        {"text": "The analyzable existential set quantifier is retained", "kind": "regex", "path": "outputs/solution.als", "pattern": "some\\s+chosen\\s*:\\s*set\\s+Node"},
+        {"text": "Flip events expose their concrete node binding", "kind": "all_regex", "path": "outputs/solution.als", "patterns": ["flipBindings", "one\\s+flipBindings"]},
+        {"text": "No unjustified fairness premise is added", "kind": "forbidden_regex", "path": "outputs/solution.als", "pattern": "(?i)fairness|weakFair|strongFair"},
+        {"text": "All declared Alloy commands match their expect values", "kind": "alloy_exec"},
+        {"text": "The report rejects blanket stutter and higher-order bans with executed evidence", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(stutter.*not.*mandatory|not.*mandatory.*stutter|stutter(?:ing)?.*invalid)", "(?i)(higher-order|existential(?:-set| quantification over .*set)|some chosen.*set Node)", "(?i)(existential|skolem|some chosen.*set Node)", "(?i)(executed|Analyzer)"]}
+      ]
+    }
+  ]
+}
