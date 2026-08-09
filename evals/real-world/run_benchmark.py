@@ -26,11 +26,193 @@ Do not claim Analyzer execution unless you actually performed it.
 """
 
 TREE_COPY_IGNORE = shutil.ignore_patterns("__pycache__", "*.py[cod]", ".DS_Store")
+KNOWN_EXPECTATION_KINDS = {
+    "all_regex",
+    "alloy_commands_many",
+    "any_regex",
+    "compound_all",
+    "files_exist",
+    "fixed_outputs_match",
+    "fixed_outputs_match_ignoring_blank_lines",
+    "fixed_outputs_match_normalized_whitespace",
+    "forbidden_regex",
+    "json_action",
+    "json_equal",
+    "json_set",
+    "json_trigger",
+    "javatypes_var_alpha_rename",
+    "miniscript_repair_matches",
+    "miniscript_scope_handling",
+    "mixedproxy_release_acquire_repair",
+    "scroll_fifo_repair",
+    "nvidia_total_alpha_rename",
+    "only_region_changed",
+    "regex",
+    "transform_output_matches",
+    "vulkan_fr_repair",
+}
+KNOWN_COHORTS = {"development", "held-out"}
 
 
 def load_json(path: Path) -> dict[str, Any]:
     with path.open(encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def validate_relative_path(value: str, label: str) -> None:
+    candidate = Path(value)
+    if not value or candidate.is_absolute() or ".." in candidate.parts or "\\" in value:
+        raise RuntimeError(f"Unsafe {label}: {value!r}")
+
+
+def expectation_kinds(expectation: dict[str, Any]) -> list[str]:
+    kind = expectation.get("kind")
+    kinds = [kind] if isinstance(kind, str) else []
+    if kind == "compound_all":
+        checks = expectation.get("checks")
+        if not isinstance(checks, list) or not checks:
+            raise RuntimeError("compound_all requires nonempty checks")
+        for check in checks:
+            if not isinstance(check, dict):
+                raise RuntimeError("compound_all checks must be objects")
+            kinds.extend(expectation_kinds(check))
+    return kinds
+
+
+def validate_manifests(
+    suite_root: Path,
+    manifest: dict[str, Any],
+    source_manifest: dict[str, Any],
+) -> None:
+    sources = source_manifest.get("sources")
+    cases = manifest.get("cases")
+    if not isinstance(sources, dict) or not sources:
+        raise RuntimeError("Source manifest must contain sources")
+    if not isinstance(cases, list) or not cases:
+        raise RuntimeError("Evaluation manifest must contain cases")
+
+    for source_name, source in sources.items():
+        if not isinstance(source_name, str) or not isinstance(source, dict):
+            raise RuntimeError("Source entries must be named objects")
+        for key in ("repository", "revision", "license", "provenance"):
+            if not isinstance(source.get(key), str) or not source[key]:
+                raise RuntimeError(f"Source {source_name} is missing {key}")
+        for key in ("revision", "fixed_revision"):
+            value = source.get(key)
+            if value is not None and re.fullmatch(r"[0-9a-f]{40}", value) is None:
+                raise RuntimeError(f"Source {source_name} has invalid {key}: {value!r}")
+        if source.get("license_path"):
+            validate_relative_path(source["license_path"], f"license path for {source_name}")
+            if re.fullmatch(r"[0-9a-f]{64}", source.get("license_sha256", "")) is None:
+                raise RuntimeError(f"Source {source_name} has invalid license_sha256")
+
+    seen_ids: set[int] = set()
+    seen_names: set[str] = set()
+    for case in cases:
+        if not isinstance(case, dict):
+            raise RuntimeError("Case entries must be objects")
+        case_id = case.get("id")
+        case_name = case.get("name")
+        if not isinstance(case_id, int) or case_id in seen_ids:
+            raise RuntimeError(f"Duplicate or invalid case id: {case_id!r}")
+        if not isinstance(case_name, str) or not case_name or case_name in seen_names:
+            raise RuntimeError(f"Duplicate or invalid case name: {case_name!r}")
+        seen_ids.add(case_id)
+        seen_names.add(case_name)
+        if case.get("cohort") not in KNOWN_COHORTS:
+            raise RuntimeError(f"Case {case_name} has invalid cohort: {case.get('cohort')!r}")
+        source_name = case.get("source")
+        if source_name not in sources:
+            raise RuntimeError(f"Case {case_name} references unknown source {source_name!r}")
+        validate_relative_path(case.get("task", ""), f"task path for {case_name}")
+        if not (suite_root / case["task"]).is_file():
+            raise RuntimeError(f"Task file not found for {case_name}: {case['task']}")
+        inputs = case.get("inputs")
+        if not isinstance(inputs, list) or not inputs:
+            raise RuntimeError(f"Case {case_name} must declare inputs")
+        for relative in inputs:
+            validate_relative_path(relative, f"input path for {case_name}")
+        basenames = [Path(relative).name for relative in inputs]
+        if len(basenames) != len(set(basenames)):
+            raise RuntimeError(f"Case {case_name} has duplicate input basenames")
+
+        fixed_outputs = case.get("fixed_outputs")
+        transform = case.get("transform_output")
+        if fixed_outputs is not None and transform is not None:
+            raise RuntimeError(f"Case {case_name} declares conflicting oracle modes")
+        if fixed_outputs is not None:
+            if not isinstance(fixed_outputs, list) or not fixed_outputs:
+                raise RuntimeError(f"Case {case_name} has invalid fixed_outputs")
+            for relative in fixed_outputs:
+                validate_relative_path(relative, f"fixed output path for {case_name}")
+        if transform is not None:
+            if not isinstance(transform, dict) or not all(
+                isinstance(transform.get(key), str) and transform[key]
+                for key in ("path", "old", "new")
+            ):
+                raise RuntimeError(f"Case {case_name} has invalid transform_output")
+            validate_relative_path(transform["path"], f"transform path for {case_name}")
+        if (fixed_outputs is not None or transform is not None) and not sources[source_name].get(
+            "fixed_revision"
+        ):
+            raise RuntimeError(f"Case {case_name} needs a fixed source revision")
+
+        expectations = case.get("expectations")
+        if not isinstance(expectations, list) or not expectations:
+            raise RuntimeError(f"Case {case_name} must declare expectations")
+        kinds = [kind for item in expectations for kind in expectation_kinds(item)]
+        unknown = sorted(set(kinds) - KNOWN_EXPECTATION_KINDS)
+        if unknown:
+            raise RuntimeError(f"Case {case_name} has unknown expectation kinds: {unknown}")
+        for item in expectations:
+            if not isinstance(item.get("text"), str) or not item["text"]:
+                raise RuntimeError(f"Case {case_name} has an expectation without text")
+            for key in ("path", "input_path"):
+                if key in item:
+                    validate_relative_path(item[key], f"expectation {key} for {case_name}")
+            for relative in item.get("paths", []):
+                validate_relative_path(relative, f"expectation path for {case_name}")
+
+
+def skill_contamination_errors(
+    skill_root: Path,
+    cases: list[dict[str, Any]],
+    sources: dict[str, Any],
+) -> list[str]:
+    text_files = [
+        path
+        for path in skill_root.rglob("*")
+        if path.is_file() and not path.is_symlink() and path.suffix in {".md", ".als", ".py"}
+    ]
+    errors = []
+    for case in cases:
+        source = sources[case["source"]]
+        patterns = [
+            re.escape(case["name"]),
+            re.escape(source["revision"]),
+        ]
+        if source.get("fixed_revision"):
+            patterns.append(re.escape(source["fixed_revision"]))
+        patterns.extend(case.get("skill_forbidden_patterns", []))
+        for file_path in text_files:
+            content = file_path.read_text(encoding="utf-8", errors="replace")
+            for pattern in patterns:
+                if re.search(pattern, content, re.MULTILINE | re.DOTALL):
+                    errors.append(
+                        f"skill contamination for {case['name']} in "
+                        f"{file_path.relative_to(skill_root)}: {pattern}"
+                    )
+    return sorted(set(errors))
+
+
+def output_integrity_errors(output_root: Path) -> list[str]:
+    errors = []
+    for candidate in output_root.rglob("*"):
+        if candidate.is_symlink():
+            errors.append(f"output symlink is not allowed: {candidate.relative_to(output_root)}")
+        elif not candidate.is_file() and not candidate.is_dir():
+            errors.append(f"unsupported output artifact: {candidate.relative_to(output_root)}")
+    return errors
 
 
 def sha256_bytes(content: bytes) -> str:
@@ -334,7 +516,7 @@ def run_executor(run_dir: Path, codex_home: Path, model: str) -> tuple[int, floa
 
 def read_output(run_dir: Path, relative: str) -> tuple[Path, str | None]:
     path = run_dir / relative
-    if not path.is_file():
+    if path.is_symlink() or not path.is_file():
         return path, None
     return path, path.read_text(encoding="utf-8", errors="replace")
 
@@ -372,7 +554,11 @@ def grade_expectation(
         return not failures, "All grouped checks passed" if not failures else "; ".join(failures)
 
     if kind == "files_exist":
-        missing = [relative for relative in expectation["paths"] if not (run_dir / relative).is_file()]
+        missing = [
+            relative
+            for relative in expectation["paths"]
+            if (run_dir / relative).is_symlink() or not (run_dir / relative).is_file()
+        ]
         return not missing, "All files found" if not missing else f"Missing files: {missing}"
 
     if kind in {"regex", "all_regex", "any_regex", "forbidden_regex"}:
@@ -508,6 +694,339 @@ def grade_expectation(
             if not differences else "; ".join(differences)
         )
 
+    if kind == "fixed_outputs_match_normalized_whitespace":
+        differences = []
+
+        def normalize_source(content: str) -> str:
+            without_block_comments = re.sub(r"/\*.*?\*/", "", content, flags=re.DOTALL)
+            without_line_comments = re.sub(r"//[^\r\n]*", "", without_block_comments)
+            return re.sub(r"\s+", "", without_line_comments)
+
+        for name, expected in oracle.items():
+            output = run_dir / "outputs" / name
+            if output.is_symlink() or not output.is_file():
+                differences.append(f"missing or non-regular {name}")
+                continue
+            observed_normalized = normalize_source(
+                output.read_text(encoding="utf-8", errors="replace")
+            )
+            expected_normalized = normalize_source(expected.decode("utf-8", errors="replace"))
+            if observed_normalized != expected_normalized:
+                differences.append(
+                    f"{name} normalized_sha256={sha256_bytes(observed_normalized.encode())} "
+                    f"expected={sha256_bytes(expected_normalized.encode())}"
+                )
+        return not differences, (
+            "All outputs match accepted upstream tokens after comment and whitespace normalization"
+            if not differences else "; ".join(differences)
+        )
+
+    if kind == "javatypes_var_alpha_rename":
+        output_path, output = read_output(run_dir, "outputs/javatypes_soundness.als")
+        original_bytes = trusted_inputs.get("javatypes_soundness.als")
+        if output is None or original_bytes is None:
+            return False, "Missing Java-types source pair"
+        original_lines = original_bytes.decode("utf-8").splitlines()
+        output_lines = output.splitlines()
+        if len(original_lines) != len(output_lines):
+            return False, "Line count changed outside the alpha-renaming repair"
+        changed = [
+            index
+            for index, (before, after) in enumerate(zip(original_lines, output_lines))
+            if before != after
+        ]
+        expected_changed = [
+            index
+            for index, line in enumerate(original_lines)
+            if re.match(r"^\s*var\s*:\s*Variable,\s*$", line)
+            or re.match(r"^\s*all\s+var\s*:\s*s\.vars\s*\|\s*$", line)
+            or re.match(
+                r"^\s*let\s+v\s*=\s*s\.holds\s*\[\s*var\s*\]\s*\|\s*"
+                r"HasType\s*\[\s*v\s*,\s*var\.declType\s*\]\s*$",
+                line,
+            )
+        ]
+        if changed != expected_changed or len(changed) != 3:
+            return False, (
+                f"Expected only the three reserved-identifier lines to change; observed {changed}"
+            )
+        field_match = re.match(
+            r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*Variable,\s*$",
+            output_lines[changed[0]],
+        )
+        quantifier_match = re.match(
+            r"^\s*all\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*s\.vars\s*\|\s*$",
+            output_lines[changed[1]],
+        )
+        if not field_match or field_match.group(1) == "var" or not quantifier_match:
+            return False, "Replacement bindings are not valid non-reserved identifiers"
+        quantified = quantifier_match.group(1)
+        if quantified == "var":
+            return False, "Quantified binding still uses reserved var"
+        use_pattern = re.compile(
+            rf"^\s*let\s+v\s*=\s*s\.holds\s*\[\s*{re.escape(quantified)}\s*\]\s*\|\s*"
+            rf"HasType\s*\[\s*v\s*,\s*{re.escape(quantified)}\.declType\s*\]\s*$"
+        )
+        if use_pattern.match(output_lines[changed[2]]) is None:
+            return False, "Quantified binding references were not renamed consistently"
+        return True, "Only the three reserved var binding/reference lines were alpha-renamed"
+
+    if kind == "mixedproxy_release_acquire_repair":
+        output_path, output = read_output(run_dir, "outputs/ptx.als")
+        original_bytes = trusted_inputs.get("ptx.als")
+        if output is None or original_bytes is None:
+            return False, "Missing mixedproxy source pair"
+
+        target_functions = ("sync", "release_sequence", "acquire_sequence")
+
+        def split_functions(content: str) -> tuple[str, dict[str, str]]:
+            bodies: dict[str, str] = {}
+            remainder = content
+            for name in target_functions:
+                pattern = re.compile(
+                    rf"(?ms)^fun\s+{re.escape(name)}\s*:\s*Op\s*->\s*Op\s*\{{(.*?)^\}}"
+                )
+                matches = list(pattern.finditer(remainder))
+                if len(matches) != 1:
+                    raise ValueError(f"Expected one {name} function, observed {len(matches)}")
+                bodies[name] = matches[0].group(1)
+                remainder = pattern.sub(f"fun {name}:Op->Op{{<BODY>}}", remainder, count=1)
+            return remainder, bodies
+
+        def code_only(content: str) -> str:
+            without_block_comments = re.sub(r"/\*.*?\*/", "", content, flags=re.DOTALL)
+            without_line_comments = re.sub(r"//[^\r\n]*", "", without_block_comments)
+            return re.sub(r"\s+", "", without_line_comments)
+
+        try:
+            original_remainder, _ = split_functions(original_bytes.decode("utf-8"))
+            output_remainder, bodies = split_functions(output)
+        except ValueError as error:
+            return False, str(error)
+        if original_remainder != output_remainder:
+            return False, "Lines outside sync/release_sequence/acquire_sequence changed"
+
+        normalized = {name: code_only(body) for name, body in bodies.items()}
+        if normalized["sync"] != "strong[release_sequence.^observation.acquire_sequence]":
+            return False, "sync does not apply strong to the complete release/acquire chain"
+
+        required_alternatives = {
+            "release operation": (
+                "strong[WriteRelease<:optional[po_loc]:>Write]",
+                "(WriteRelease<:strong[optional[po_loc]]:>Write)",
+            ),
+            "release fence": (
+                "strong[ReleaseFences<:^po:>Write]",
+                "(ReleaseFences<:strong[^po]:>Write)",
+            ),
+            "acquire operation": (
+                "strong[Read<:optional[po_loc]:>ReadAcquire]",
+                "(Read<:strong[optional[po_loc]]:>ReadAcquire)",
+            ),
+            "acquire fence": (
+                "strong[Read<:^po:>AcquireFences]",
+                "(Read<:strong[^po]:>AcquireFences)",
+            ),
+        }
+        combined_forms = {
+            "release_sequence": (
+                "strong[(WriteRelease<:optional[po_loc]:>Write)+"
+                "(ReleaseFences<:^po:>Write)]"
+            ),
+            "acquire_sequence": (
+                "strong[(Read<:optional[po_loc]:>ReadAcquire)+"
+                "(Read<:^po:>AcquireFences)]"
+            ),
+        }
+        combined = {
+            name: body == combined_forms[name]
+            for name, body in normalized.items()
+            if name in combined_forms
+        }
+        missing = []
+        for label, alternatives in required_alternatives.items():
+            function_name = (
+                "release_sequence" if label.startswith("release") else "acquire_sequence"
+            )
+            body = normalized[function_name]
+            if not combined[function_name] and not any(
+                alternative in body for alternative in alternatives
+            ):
+                missing.append(label)
+        return not missing, (
+            "All release/acquire arms use the canonical strength helper"
+            if not missing else f"Missing or malformed arms: {missing}"
+        )
+
+    if kind == "scroll_fifo_repair":
+        _, output = read_output(run_dir, "outputs/scroll_dynamics.als")
+        if output is None:
+            return False, "Missing outputs/scroll_dynamics.als"
+        code = re.sub(r"/\*.*?\*/", "", output, flags=re.DOTALL)
+        code = re.sub(r"//[^\r\n]*", "", code)
+        code = re.sub(r"\s+", "", code)
+
+        indexed_fifo = re.search(
+            r"alli,j:Int\|\(?i>=0andi<jandj<#unfinalized_messagesand"
+            r"unfinalized_messages\[j\]\.enforced_input\.txin"
+            r"c\.diff\.block_inputs\.elems\)?implies"
+            r"unfinalized_messages\[i\]\.enforced_input\.txin"
+            r"c\.diff\.block_inputs\.elems",
+            code,
+        ) is not None
+        subseq_fifo = re.search(
+            r"allqm:unfinalized_messages\.elems\|\{?"
+            r"qm\.enforced_input\.txinc\.diff\.block_inputs\.elemsimplies"
+            r"unfinalized_messages\.subseq\[0,unfinalized_messages\.idxOf\[qm\]\]"
+            r"\.elems\.enforced_input\.txinc\.diff\.block_inputs\.elems",
+            code,
+        ) is not None
+        indexed_nested_fifo = re.search(
+            r"alli:unfinalized_messages\.inds\|\{?"
+            r"unfinalized_messages\[i\]\.enforced_input\.txin"
+            r"c\.diff\.block_inputs\.elemsimplies"
+            r"allj:unfinalized_messages\.inds\|j<iimplies"
+            r"unfinalized_messages\[j\]\.enforced_input\.txin"
+            r"c\.diff\.block_inputs\.elems",
+            code,
+        ) is not None
+        constrained_set_fifo = re.search(
+            r"letprocessed_enforced=\{qm:QueuedMessage\|.*?\}\|\{"
+            r"allqm:processed_enforced\|\{?allprevious:QueuedMessage\|"
+            r"previousinunfinalized_messages\.elemsand"
+            r"unfinalized_messages\.idxOf\[previous\]<"
+            r"unfinalized_messages\.idxOf\[qm\]implies"
+            r"previous\.enforced_input\.txinc\.diff\.block_inputs\.elems",
+            code,
+        ) is not None
+
+        indexed_advance = re.search(
+            r"letconsecutive_processed=max\[\{i:Int\|.*?"
+            r"allj:Int\|\(?j>=0andj<i\)?implies"
+            r"unfinalized_messages\[j\]\.enforced_input\.txin"
+            r"c\.diff\.block_inputs\.elems.*?\}\]\|\{?"
+            r"ScrollL1\.next_unfinalized_index'=ScrollL1\.next_unfinalized_index"
+            r"\.plus\[consecutive_processed\]",
+            code,
+        ) is not None
+        subseq_advance = re.search(
+            r"letprocessed_prefix=\{qm:QueuedMessage\|"
+            r"qminunfinalized_messages\.elemsand"
+            r"qm\.enforced_input\.txinc\.diff\.block_inputs\.elemsand"
+            r"unfinalized_messages\.subseq\[0,unfinalized_messages\.idxOf\[qm\]\]"
+            r"\.elems\.enforced_input\.txinc\.diff\.block_inputs\.elems\}\|\{?"
+            r"ScrollL1\.next_unfinalized_index'=ScrollL1\.next_unfinalized_index"
+            r"\.plus\[#processed_prefix\]",
+            code,
+        ) is not None
+        indexed_prefix_advance = re.search(
+            r"letprocessed_prefix=\{i:unfinalized_messages\.inds\|"
+            r"allj:unfinalized_messages\.inds\|j<=iimplies"
+            r"unfinalized_messages\[j\]\.enforced_input\.txin"
+            r"c\.diff\.block_inputs\.elems\}\|\{?"
+            r"ScrollL1\.next_unfinalized_index'=ScrollL1\.next_unfinalized_index"
+            r"\.plus\[#processed_prefix\]",
+            code,
+        ) is not None
+        constrained_set_advance = constrained_set_fifo and re.search(
+            r"ScrollL1\.next_unfinalized_index'=ScrollL1\.next_unfinalized_index"
+            r"\.plus\[#processed_enforced\]",
+            code,
+        ) is not None
+
+        obligation = expectation.get("obligation")
+        if obligation == "fifo_order":
+            passed = (
+                indexed_fifo or subseq_fifo or indexed_nested_fifo or constrained_set_fifo
+            )
+            return passed, (
+                "FIFO prefix admission is enforced"
+                if passed else "No recognized FIFO prefix admission"
+            )
+        if obligation == "prefix_advance":
+            passed = (
+                indexed_advance
+                or subseq_advance
+                or indexed_prefix_advance
+                or constrained_set_advance
+            )
+            return passed, (
+                "Index advances by a consecutive prefix"
+                if passed else "No recognized consecutive-prefix advance"
+            )
+        if obligation == "non_arbitrary_count":
+            passed = "processed_enforced" not in code or constrained_set_advance
+            return passed, (
+                "No arbitrary processed-message count remains"
+                if passed else "processed_enforced remains without a recognized prefix constraint"
+            )
+        return False, f"Unknown scroll FIFO obligation: {obligation!r}"
+
+    if kind == "vulkan_fr_repair":
+        output_path, output = read_output(run_dir, "outputs/spirv.als")
+        original_bytes = trusted_inputs.get("spirv.als")
+        if output is None or original_bytes is None:
+            return False, "Missing Vulkan source pair"
+
+        def without_fr_block(content: str) -> list[str]:
+            lines = content.splitlines()
+            start = next(
+                (index for index, line in enumerate(lines) if line.strip().startswith("// From-read")),
+                None,
+            )
+            if start is None:
+                raise ValueError("From-read comment not found")
+            end = next(
+                (
+                    index
+                    for index in range(start, len(lines))
+                    if re.match(r"^\s*fr\s*=", lines[index])
+                ),
+                None,
+            )
+            if end is None:
+                raise ValueError("fr definition not found")
+            return [line.rstrip() for line in lines[:start] + lines[end + 1 :] if line.strip()]
+
+        try:
+            original_remainder = without_fr_block(original_bytes.decode("utf-8"))
+            output_remainder = without_fr_block(output)
+        except ValueError as error:
+            return False, str(error)
+        if original_remainder != output_remainder:
+            return False, "Lines outside the From-read paragraph changed"
+        definitions = re.findall(r"(?m)^\s*fr\s*=\s*(.+)$", output)
+        if len(definitions) != 1:
+            return False, f"Expected one fr definition, observed {len(definitions)}"
+        definition = definitions[0]
+        locord_forms = [
+            r"~rf\s*\.\s*\(\s*\(\s*W\s*->\s*W\s*\)\s*&\s*locord\s*\)",
+            r"~rf\s*\.\s*locord\s*\.\s*\(?\s*stor\s*\[\s*W\s*\]\s*\)?",
+        ]
+        required = [
+            r"~rf\s*\.\s*asmo",
+            r"stor\s*\[\s*RFINIT\s*\]\s*\)\s*\.\s*sloc\s*\.\s*\(\s*stor\s*\[\s*W\s*\]\s*\)\s*\)\s*-\s*iden",
+        ]
+        grouped_write_order = re.search(
+            r"~rf\s*\.\s*\(\s*asmo\s*\+\s*\(\s*locord\s*&\s*"
+            r"\(\s*W\s*->\s*W\s*\)\s*\)\s*\)",
+            definition,
+        ) is not None
+        missing = [
+            pattern
+            for pattern in required
+            if re.search(pattern, definition) is None
+            and not (grouped_write_order and pattern == r"~rf\s*\.\s*asmo")
+        ]
+        if not grouped_write_order and not any(
+            re.search(pattern, definition) is not None for pattern in locord_forms
+        ):
+            missing.insert(0, "write-to-write locord arm")
+        return not missing, (
+            "fr contains the locord, atomic-modification-order, and initialization arms"
+            if not missing else f"Missing fr arms: {missing}"
+        )
+
     if kind == "miniscript_repair_matches":
         name, expected = next(iter(oracle.items()))
         output = run_dir / "outputs" / name
@@ -515,6 +1034,8 @@ def grade_expectation(
             return False, f"Missing outputs/{name}"
 
         def normalize(content: str, allow_retained_scope: bool) -> list[str]:
+            content = re.sub(r"/\*.*?\*/", "", content, flags=re.DOTALL)
+            content = re.sub(r"//[^\r\n]*", "", content)
             lines = [line.rstrip() for line in content.splitlines() if line.strip()]
             if allow_retained_scope:
                 lines = [re.sub(r"\b9 Witness\b", "8 Witness", line) for line in lines]
@@ -713,6 +1234,7 @@ def execute_one(
     if exit_code != 0:
         validity_errors.append(f"executor exited {exit_code}")
     validity_errors.extend(workspace_integrity_errors(run_dir, protected_artifacts))
+    validity_errors.extend(output_integrity_errors(run_dir / "outputs"))
     if not installed_skill.is_dir():
         validity_errors.append("installed skill tree is missing after execution")
     else:
@@ -828,6 +1350,7 @@ def main() -> int:
     suite_root = Path(__file__).resolve().parent
     manifest = load_json(suite_root / "evals.json")
     source_manifest = load_json(suite_root / "sources.json")
+    validate_manifests(suite_root, manifest, source_manifest)
     configs = args.configs or ["alloy6", "alloy-more"]
     unknown_configs = sorted(set(configs) - {"alloy6", "alloy-more"})
     if unknown_configs:
@@ -844,6 +1367,11 @@ def main() -> int:
     ]
     if not cases:
         raise RuntimeError("No cases selected")
+    contamination_errors = skill_contamination_errors(
+        args.alloy6_skill.resolve(), cases, source_manifest["sources"]
+    )
+    if contamination_errors:
+        raise RuntimeError("Installable skill contains benchmark-specific material:\n" + "\n".join(contamination_errors))
     workspace = (args.regrade_workspace or args.workspace).resolve()
     if args.regrade_workspace:
         if not workspace.is_dir():
@@ -913,6 +1441,7 @@ def main() -> int:
                     validity_errors.extend(
                         workspace_integrity_errors(run_dir, protected_artifacts)
                     )
+                    validity_errors.extend(output_integrity_errors(run_dir / "outputs"))
                     observed_output_hash = sha256_tree(run_dir / "outputs")
                     if observed_output_hash != timing["outputs_tree_sha256"]:
                         validity_errors.append(

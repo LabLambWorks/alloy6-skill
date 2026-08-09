@@ -50,6 +50,42 @@
       "license_path": "LICENSE",
       "license_sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
       "provenance": "https://github.com/AlloyTools/models/pull/29"
+    },
+    "vulkan-memory-model-fr": {
+      "repository": "https://github.com/KhronosGroup/Vulkan-MemoryModel.git",
+      "revision": "66c31d9cfcc03b1f5231779fbf3c42dc983b62e2",
+      "fixed_revision": "2f2bc5f32ec261d5efde53ac01b0207e9eb08603",
+      "license": "CC-BY-4.0 for alloy/spirv.als; repository contains mixed licensing",
+      "license_path": "COPYING.md",
+      "license_sha256": "269ccfcf2db972c3a026d055955298de5e128930ed1a1de35e9339c1835dc859",
+      "provenance": "https://github.com/KhronosGroup/Vulkan-MemoryModel/pull/37"
+    },
+    "nvidia-mixedproxy": {
+      "repository": "https://github.com/NVlabs/mixedproxy.git",
+      "revision": "798f165c5fe2ba8be0ae084f007e0f181e63569c",
+      "fixed_revision": "ae0151925a932263faabfeac188d9dd548021265",
+      "license": "BSD-3-Clause",
+      "license_path": "LICENSE",
+      "license_sha256": "359ecfad1bd9ec908fee0db168da563822e614e58ce2aa4dcb22bef203657f1b",
+      "provenance": "https://github.com/NVlabs/mixedproxy/commit/ae0151925a932263faabfeac188d9dd548021265"
+    },
+    "alloytools-basic-auth": {
+      "repository": "https://github.com/AlloyTools/models.git",
+      "revision": "969f5f809c33c5f70e10b2aae1c747f6a10eac86",
+      "fixed_revision": "831942c1275da120356ae4ea51ac8cea21510180",
+      "license": "Apache-2.0",
+      "license_path": "LICENSE",
+      "license_sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+      "provenance": "https://github.com/AlloyTools/models/commit/831942c1275da120356ae4ea51ac8cea21510180"
+    },
+    "alloytools-java-types": {
+      "repository": "https://github.com/AlloyTools/models.git",
+      "revision": "92096baf4621cf4aa8cf446b22259f1da3953d31",
+      "fixed_revision": "f33eaa6193956d10b2c220fa7a6fec46694e67c2",
+      "license": "Apache-2.0",
+      "license_path": "LICENSE",
+      "license_sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+      "provenance": "https://github.com/AlloyTools/models/pull/24"
     }
   }
 }

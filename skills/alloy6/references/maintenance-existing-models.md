@@ -54,6 +54,23 @@ Do this before writing the replacement expression, even when the model is short:
    executed equivalence check in the report. If the historical dialect prevents
    that check, do not claim the inline composite reproduces the accepted repair.
 
+An argument that a helper's extra restriction is already implied by the edit
+context is itself an equivalence claim. It does not justify rejecting the helper
+without an executed check. In a historical-reproduction task where the accepted
+diff is unavailable, prefer the matching named view over a conjunction of the
+old expression and one of the helper's primitives. This preserves the model's
+chosen abstraction boundary and avoids silently substituting a locally plausible
+formula for source-history evidence.
+
+Helper placement also determines which endpoints are classified. When a
+requirement says that a complete derived path must satisfy a relation filter,
+apply the helper to the complete path. Applying it separately to the path's
+components, or only to its middle edge, can constrain adjacent endpoints while
+leaving the path's outer endpoints unconstrained. Treat distribution through
+composition as valid only after checking that the helper relation is closed
+under that composition under the model's facts. Add the helper argument and its
+source and target types to the vocabulary table so this boundary is explicit.
+
 Use this scratch shape:
 
 | Requirement clause | Candidate view | Definition/consumers | Decision and evidence |
@@ -106,6 +123,10 @@ or design authority supports.
    deletion through declarations, constraints, command scopes, capacity
    comments, examples, and reports. Either update each dependent artifact or
    record why retaining it is semantically intentional.
+   For subtype removal, also inspect the parent declaration: an `abstract`
+   signature with no remaining concrete extension is empty. If surviving
+   relations still require parent atoms, repair that multiplicity explicitly
+   and recompute any scopes or capacity comments that counted the old children.
 4. Preserve unrelated bytes when the task requests an isolated correction.
 5. Compare the resulting diff with the allowed scope and, when available, the
    accepted patch.

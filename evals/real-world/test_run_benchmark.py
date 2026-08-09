@@ -13,8 +13,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run_benchmark import (
     grade_expectation,
     grade_run,
+    output_integrity_errors,
     prepare_run,
     sha256_tree,
+    skill_contamination_errors,
+    validate_manifests,
     workspace_integrity_errors,
     write_execution_receipt,
 )
@@ -174,6 +177,16 @@ class BenchmarkGraderTest(unittest.TestCase):
         )
         self.assertFalse(passed)
 
+        report.write_text(
+            "The unsupported relation was removed. No private-key availability "
+            "fact or replacement assertion was added.\n",
+            encoding="utf-8",
+        )
+        passed, _ = grade_expectation(
+            self.run_dir, {}, miniscript_check, {}, {}, self.jar
+        )
+        self.assertTrue(passed)
+
     def test_mixed_miniscript_scopes_require_retention_justification(self) -> None:
         (self.run_dir / "outputs" / "miniscript.als").write_text(
             "run main for 8 Witness\ncheck safe for 9 Witness\n",
@@ -225,6 +238,474 @@ class BenchmarkGraderTest(unittest.TestCase):
         self.assertEqual(original_hash, sha256_tree(tree))
         source.chmod(0o755)
         self.assertNotEqual(original_hash, sha256_tree(tree))
+
+    def test_manifest_validation_rejects_duplicate_ids_and_path_escape(self) -> None:
+        suite = self.run_dir / "suite"
+        (suite / "tasks").mkdir(parents=True)
+        (suite / "tasks" / "case.md").write_text("task\n", encoding="utf-8")
+        sources = {
+            "sources": {
+                "source": {
+                    "repository": "https://example.invalid/repo.git",
+                    "revision": "a" * 40,
+                    "license": "MIT",
+                    "provenance": "https://example.invalid/change",
+                }
+            }
+        }
+        case = {
+            "id": 1,
+            "name": "case",
+            "cohort": "held-out",
+            "source": "source",
+            "task": "tasks/case.md",
+            "inputs": ["model.als"],
+            "expectations": [
+                {
+                    "text": "output exists",
+                    "kind": "files_exist",
+                    "paths": ["outputs/model.als"],
+                }
+            ],
+        }
+        validate_manifests(suite, {"cases": [case]}, sources)
+        with self.assertRaisesRegex(RuntimeError, "Duplicate or invalid case id"):
+            validate_manifests(
+                suite,
+                {"cases": [case, {**case, "name": "other"}]},
+                sources,
+            )
+        with self.assertRaisesRegex(RuntimeError, "Unsafe input path"):
+            validate_manifests(
+                suite,
+                {"cases": [{**case, "inputs": ["../secret.als"]}]},
+                sources,
+            )
+
+    def test_manifest_validation_rejects_oracle_without_fixed_revision(self) -> None:
+        suite = self.run_dir / "suite"
+        (suite / "tasks").mkdir(parents=True)
+        (suite / "tasks" / "case.md").write_text("task\n", encoding="utf-8")
+        sources = {
+            "sources": {
+                "source": {
+                    "repository": "https://example.invalid/repo.git",
+                    "revision": "a" * 40,
+                    "license": "MIT",
+                    "provenance": "https://example.invalid/change",
+                }
+            }
+        }
+        case = {
+            "id": 1,
+            "name": "case",
+            "cohort": "development",
+            "source": "source",
+            "task": "tasks/case.md",
+            "inputs": ["model.als"],
+            "fixed_outputs": ["model.als"],
+            "expectations": [
+                {"text": "matches", "kind": "fixed_outputs_match"}
+            ],
+        }
+        with self.assertRaisesRegex(RuntimeError, "needs a fixed source revision"):
+            validate_manifests(suite, {"cases": [case]}, sources)
+
+    def test_output_symlink_is_rejected_as_invalid_run_artifact(self) -> None:
+        target = self.run_dir / "target.txt"
+        target.write_text("outside\n", encoding="utf-8")
+        (self.run_dir / "outputs" / "answer.txt").symlink_to(target)
+        self.assertEqual(
+            ["output symlink is not allowed: answer.txt"],
+            output_integrity_errors(self.run_dir / "outputs"),
+        )
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            {"kind": "files_exist", "paths": ["outputs/answer.txt"]},
+            {},
+            {},
+            self.jar,
+        )
+        self.assertFalse(passed)
+
+    def test_skill_contamination_detects_hidden_answer_and_revision(self) -> None:
+        skill = self.run_dir / "skill"
+        skill.mkdir()
+        skill_file = skill / "SKILL.md"
+        skill_file.write_text("Use canonical_secret here.\n", encoding="utf-8")
+        source = {
+            "revision": "a" * 40,
+            "fixed_revision": "b" * 40,
+        }
+        case = {
+            "name": "held-out-case",
+            "source": "source",
+            "skill_forbidden_patterns": [r"canonical_secret"],
+        }
+        errors = skill_contamination_errors(skill, [case], {"source": source})
+        self.assertEqual(1, len(errors))
+        skill_file.write_text(f"Revision {'b' * 40}.\n", encoding="utf-8")
+        errors = skill_contamination_errors(skill, [case], {"source": source})
+        self.assertEqual(1, len(errors))
+
+    def test_normalized_whitespace_match_accepts_formatting_but_rejects_token_change(self) -> None:
+        output = self.run_dir / "outputs" / "model.als"
+        output.write_text(
+            "// retained explanation\nfun f : A -> B {\n  a -> b\n}\n",
+            encoding="utf-8",
+        )
+        expectation = {"kind": "fixed_outputs_match_normalized_whitespace"}
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            expectation,
+            {"model.als": b"fun f:A->B { a->b }\n"},
+            {},
+            self.jar,
+        )
+        self.assertTrue(passed)
+        output.write_text("fun f : A -> B { a -> c }\n", encoding="utf-8")
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            expectation,
+            {"model.als": b"fun f:A->B { a->b }\n"},
+            {},
+            self.jar,
+        )
+        self.assertFalse(passed)
+
+    def test_javatypes_alpha_rename_accepts_arbitrary_name_and_rejects_extra_edit(self) -> None:
+        original = """sig Assignment extends Statement {
+  var: Variable,
+  expr: Expr
+  }
+pred RuntimeTypesOK [s: State] {
+  all var: s.vars |
+    let v = s.holds [var] | HasType [v, var.declType]
+  }
+"""
+        repaired = original.replace("var: Variable", "variable: Variable").replace(
+            "all var: s.vars", "all item: s.vars"
+        ).replace("s.holds [var]", "s.holds [item]").replace(
+            "var.declType", "item.declType"
+        )
+        output = self.run_dir / "outputs" / "javatypes_soundness.als"
+        output.write_text(repaired, encoding="utf-8")
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            {"kind": "javatypes_var_alpha_rename"},
+            {},
+            {"javatypes_soundness.als": original.encode()},
+            self.jar,
+        )
+        self.assertTrue(passed)
+        output.write_text(repaired.replace("expr: Expr", "expr: set Expr"), encoding="utf-8")
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            {"kind": "javatypes_var_alpha_rename"},
+            {},
+            {"javatypes_soundness.als": original.encode()},
+            self.jar,
+        )
+        self.assertFalse(passed)
+
+    def test_vulkan_fr_repair_accepts_relocation_but_rejects_missing_arm(self) -> None:
+        original = """sig Exec {
+  // From-read old explanation
+  fr = (~rf . asmo) + ((stor[RFINIT]) . sloc . (stor[W])) - iden
+
+  // Synchronizes
+  sw = none
+
+  locord = none
+}
+"""
+        repaired = """sig Exec {
+  // Synchronizes
+  sw = none
+
+  locord = none
+
+  // From-read corrected explanation
+  fr = (~rf . ((W -> W) & locord)) + (~rf . asmo) + ((stor[RFINIT]) . sloc . (stor[W])) - iden
+}
+"""
+        output = self.run_dir / "outputs" / "spirv.als"
+        output.write_text(repaired, encoding="utf-8")
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            {"kind": "vulkan_fr_repair"},
+            {},
+            {"spirv.als": original.encode()},
+            self.jar,
+        )
+        self.assertTrue(passed)
+        output.write_text(
+            repaired.replace(
+                "~rf . ((W -> W) & locord)", "~rf . locord . (stor[W])"
+            ),
+            encoding="utf-8",
+        )
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            {"kind": "vulkan_fr_repair"},
+            {},
+            {"spirv.als": original.encode()},
+            self.jar,
+        )
+        self.assertTrue(passed)
+        output.write_text(
+            repaired.replace(
+                "(~rf . ((W -> W) & locord)) + (~rf . asmo)",
+                "~rf . (asmo + (locord & (W -> W)))",
+            ),
+            encoding="utf-8",
+        )
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            {"kind": "vulkan_fr_repair"},
+            {},
+            {"spirv.als": original.encode()},
+            self.jar,
+        )
+        self.assertTrue(passed)
+        output.write_text(repaired.replace(" + (~rf . asmo)", ""), encoding="utf-8")
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            {"kind": "vulkan_fr_repair"},
+            {},
+            {"spirv.als": original.encode()},
+            self.jar,
+        )
+        self.assertFalse(passed)
+
+        output.write_text(repaired.replace("sw = none", "sw = univ->univ"), encoding="utf-8")
+        passed, evidence = grade_expectation(
+            self.run_dir,
+            {},
+            {"kind": "vulkan_fr_repair"},
+            {},
+            {"spirv.als": original.encode()},
+            self.jar,
+        )
+        self.assertFalse(passed)
+        self.assertIn("outside", evidence)
+
+    def test_mixedproxy_repair_accepts_equivalent_helper_placement(self) -> None:
+        original = """fun sync : Op -> Op {
+  release_sequence.^observation.acquire_sequence
+}
+
+fun release_sequence : Op -> Op {
+  (WriteRelease <: optional[po_loc] :> Write) +
+  (ReleaseFences <: ^po :> Write)
+}
+
+fun acquire_sequence : Op -> Op {
+  (Read <: optional[po_loc] :> ReadAcquire)
+}
+
+fun observation : Op -> Op { none }
+"""
+        accepted = """fun sync : Op -> Op {
+  strong[release_sequence.^observation.acquire_sequence]
+}
+
+fun release_sequence : Op -> Op {
+  strong[WriteRelease <: optional[po_loc] :> Write] +
+  strong[ReleaseFences <: ^po :> Write]
+}
+
+fun acquire_sequence : Op -> Op {
+  strong[Read <: optional[po_loc] :> ReadAcquire] +
+  strong[Read <: ^po :> AcquireFences]
+}
+
+fun observation : Op -> Op { none }
+"""
+        equivalent = """fun sync : Op -> Op {
+  strong[release_sequence.^observation.acquire_sequence]
+}
+
+fun release_sequence : Op -> Op {
+  (WriteRelease <: strong[optional[po_loc]] :> Write) +
+  (ReleaseFences <: strong[^po] :> Write)
+}
+
+fun acquire_sequence : Op -> Op {
+  (Read <: strong[optional[po_loc]] :> ReadAcquire) +
+  (Read <: strong[^po] :> AcquireFences)
+}
+
+fun observation : Op -> Op { none }
+"""
+        union_wrapped = """fun sync : Op -> Op {
+  strong[release_sequence.^observation.acquire_sequence]
+}
+
+fun release_sequence : Op -> Op {
+  strong[
+    (WriteRelease <: optional[po_loc] :> Write) +
+    (ReleaseFences <: ^po :> Write)
+  ]
+}
+
+fun acquire_sequence : Op -> Op {
+  strong[
+    (Read <: optional[po_loc] :> ReadAcquire) +
+    (Read <: ^po :> AcquireFences)
+  ]
+}
+
+fun observation : Op -> Op { none }
+"""
+        output = self.run_dir / "outputs" / "ptx.als"
+        expectation = {"kind": "mixedproxy_release_acquire_repair"}
+        for repair in (accepted, equivalent, union_wrapped):
+            output.write_text(repair, encoding="utf-8")
+            passed, _ = grade_expectation(
+                self.run_dir,
+                {},
+                expectation,
+                {},
+                {"ptx.als": original.encode()},
+                self.jar,
+            )
+            self.assertTrue(passed)
+
+        output.write_text(
+            accepted.replace(" +\n  strong[Read <: ^po :> AcquireFences]", ""),
+            encoding="utf-8",
+        )
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            expectation,
+            {},
+            {"ptx.als": original.encode()},
+            self.jar,
+        )
+        self.assertFalse(passed)
+
+        output.write_text(
+            accepted.replace("fun observation : Op -> Op { none }", "fun observation : Op -> Op { univ->univ }"),
+            encoding="utf-8",
+        )
+        passed, evidence = grade_expectation(
+            self.run_dir,
+            {},
+            expectation,
+            {},
+            {"ptx.als": original.encode()},
+            self.jar,
+        )
+        self.assertFalse(passed)
+        self.assertIn("outside", evidence)
+
+    def test_scroll_fifo_repair_accepts_indexed_and_subsequence_prefixes(self) -> None:
+        indexed = """pred normal_batch_commit {
+  all i, j : Int |
+    (i >= 0 and i < j and j < #unfinalized_messages and
+     unfinalized_messages[j].enforced_input.tx in c.diff.block_inputs.elems)
+    implies unfinalized_messages[i].enforced_input.tx in c.diff.block_inputs.elems
+  let consecutive_processed = max[{ i : Int |
+    i >= 0 and i <= #unfinalized_messages and
+    all j : Int | (j >= 0 and j < i) implies
+      unfinalized_messages[j].enforced_input.tx in c.diff.block_inputs.elems
+  }] | {
+    ScrollL1.next_unfinalized_index' = ScrollL1.next_unfinalized_index.plus[consecutive_processed]
+  }
+}
+"""
+        subsequence = """pred normal_batch_commit {
+  all qm : unfinalized_messages.elems | {
+    qm.enforced_input.tx in c.diff.block_inputs.elems implies
+      unfinalized_messages.subseq[0, unfinalized_messages.idxOf[qm]]
+        .elems.enforced_input.tx in c.diff.block_inputs.elems
+  }
+  let processed_prefix = { qm : QueuedMessage |
+    qm in unfinalized_messages.elems and
+    qm.enforced_input.tx in c.diff.block_inputs.elems and
+    unfinalized_messages.subseq[0, unfinalized_messages.idxOf[qm]]
+      .elems.enforced_input.tx in c.diff.block_inputs.elems } | {
+    ScrollL1.next_unfinalized_index' = ScrollL1.next_unfinalized_index.plus[#processed_prefix]
+  }
+}
+"""
+        indexed_prefix = """pred normal_batch_commit {
+  all i : unfinalized_messages.inds | {
+    unfinalized_messages[i].enforced_input.tx in c.diff.block_inputs.elems implies
+      all j : unfinalized_messages.inds | j < i implies
+        unfinalized_messages[j].enforced_input.tx in c.diff.block_inputs.elems
+  }
+  let processed_prefix = { i : unfinalized_messages.inds |
+    all j : unfinalized_messages.inds | j <= i implies
+      unfinalized_messages[j].enforced_input.tx in c.diff.block_inputs.elems } | {
+    ScrollL1.next_unfinalized_index' = ScrollL1.next_unfinalized_index.plus[#processed_prefix]
+  }
+}
+"""
+        output = self.run_dir / "outputs" / "scroll_dynamics.als"
+        for repair in (indexed, subsequence, indexed_prefix):
+            output.write_text(repair, encoding="utf-8")
+            for obligation in ("fifo_order", "prefix_advance"):
+                passed, _ = grade_expectation(
+                    self.run_dir,
+                    {},
+                    {"kind": "scroll_fifo_repair", "obligation": obligation},
+                    {},
+                    {},
+                    self.jar,
+                )
+                self.assertTrue(passed)
+
+        output.write_text(
+            subsequence.replace(".plus[#processed_prefix]", ".plus[#unfinalized_messages]"),
+            encoding="utf-8",
+        )
+        passed, _ = grade_expectation(
+            self.run_dir,
+            {},
+            {"kind": "scroll_fifo_repair", "obligation": "prefix_advance"},
+            {},
+            {},
+            self.jar,
+        )
+        self.assertFalse(passed)
+
+        constrained_set = """pred normal_batch_commit {
+  let processed_enforced = { qm : QueuedMessage |
+    qm in unfinalized_messages.elems and
+    qm.enforced_input.tx in c.diff.block_inputs.elems } | {
+    all qm : processed_enforced | {
+      all previous : QueuedMessage |
+        previous in unfinalized_messages.elems and
+        unfinalized_messages.idxOf[previous] < unfinalized_messages.idxOf[qm] implies
+        previous.enforced_input.tx in c.diff.block_inputs.elems
+    }
+    ScrollL1.next_unfinalized_index' = ScrollL1.next_unfinalized_index.plus[#processed_enforced]
+  }
+}
+"""
+        output.write_text(constrained_set, encoding="utf-8")
+        for obligation in ("fifo_order", "prefix_advance", "non_arbitrary_count"):
+            passed, _ = grade_expectation(
+                self.run_dir,
+                {},
+                {"kind": "scroll_fifo_repair", "obligation": obligation},
+                {},
+                {},
+                self.jar,
+            )
+            self.assertTrue(passed)
 
 
 if __name__ == "__main__":

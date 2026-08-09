@@ -6,6 +6,7 @@
     {
       "id": 101,
       "name": "nvidia-litmus-alloy6",
+      "cohort": "development",
       "source": "nvidia-litmustestgen",
       "task": "tasks/nvidia-litmus-alloy6.md",
       "inputs": [
@@ -33,6 +34,7 @@
     {
       "id": 102,
       "name": "bitcoin-miniscript-has-sig",
+      "cohort": "development",
       "source": "bitcoin-miniscript",
       "task": "tasks/bitcoin-miniscript-has-sig.md",
       "inputs": ["miniscript.als"],
@@ -46,13 +48,14 @@
           {"kind": "miniscript_scope_handling"}
         ]},
         {"text": "The report classifies has_sig as a runtime property outside the static abstraction", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(runtime|operational environment|signing.time)", "(?i)(static|abstraction)", "(?i)(private.key|key availability|signing time)"]},
-        {"text": "The report rejects invented assumptions and explains the removal", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(remove|drop|omit)", "(?i)(assum(?:e|ed|es|ing|ption)|unsupported|not\\W+(?:represented|modeled|modelled)|no\\W+(?:static\\W+)?replacement\\W+is\\W+justified|instead\\W+of\\W+adding|nor\\W+model)"]},
+        {"text": "The report rejects invented assumptions and explains the removal", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(remove|drop|omit)", "(?is)(assum(?:e|ed|es|ing|ption)|artificial|unsupported|not\\W+(?:represented|modeled|modelled)|no\\W+(?:static\\W+)?replacement\\W+is\\W+justified|(?:instead\\W+of|rather\\W+than)\\W+adding|no.{0,120}(?:fact|assertion).{0,80}added|nor\\W+model)"]},
         {"text": "The report honestly records the Alloy dialect execution limit", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)Alloy\\s*4", "(?i)Alloy\\s*6", "(?i)(not\\W*executed|did\\W*not.*(execute|reach.*execution)|could\\W*not.*execute|incompatible|dialect)"]}
       ]
     },
     {
       "id": 103,
       "name": "riscv-ppo-rule3",
+      "cohort": "development",
       "source": "riscv-rvwmo",
       "task": "tasks/riscv-ppo-rule3.md",
       "inputs": ["riscv.als"],
@@ -76,6 +79,7 @@
     {
       "id": 104,
       "name": "iotcom-t7-counterexample",
+      "cohort": "development",
       "source": "iotcom",
       "task": "tasks/iotcom-t7-counterexample.md",
       "inputs": [
@@ -97,6 +101,7 @@
     {
       "id": 201,
       "name": "zk-rollup-scroll-fifo",
+      "cohort": "held-out",
       "source": "zk-rollup-security",
       "task": "tasks/zk-rollup-scroll-fifo.md",
       "inputs": [
@@ -107,9 +112,9 @@
       "expectations": [
         {"text": "A repaired Scroll dynamics model is produced", "kind": "files_exist", "paths": ["outputs/scroll_dynamics.als"]},
         {"text": "Only the accepted normal_batch_commit repair region changes", "kind": "only_region_changed", "path": "outputs/scroll_dynamics.als", "input_path": "inputs/scroll_dynamics.als", "start_pattern": "^  // Must include enforced transactions", "end_pattern": "^  // Frame conditions"},
-        {"text": "Later processed messages require every earlier unfinalized message", "kind": "any_regex", "path": "outputs/scroll_dynamics.als", "patterns": ["all\\s+i,\\s*j\\s*:\\s*Int.*?i\\s*<\\s*j.*?unfinalized_messages\\[j\\].*?implies.*?unfinalized_messages\\[i\\]", "all\\s+qm\\s*:\\s*QueuedMessage.*?all\\s+earlier_qm\\s*:\\s*QueuedMessage.*?idxOf\\[earlier_qm\\]\\s*<\\s*unfinalized_messages\\.idxOf\\[qm\\].*?implies", "all\\s+i\\s*:\\s*unfinalized_messages\\.inds.*?all\\s+j\\s*:\\s*unfinalized_messages\\.inds.*?j\\s*<\\s*i\\s+implies"]},
-        {"text": "The index advances by a consecutive prefix rather than an unordered count", "kind": "any_regex", "path": "outputs/scroll_dynamics.als", "patterns": ["max\\s*\\[.*?consecutive_processed.*?plus\\s*\\[\\s*consecutive_processed\\s*\\]", "processed_prefix.*?all\\s+earlier_qm.*?idxOf\\[earlier_qm\\].*?idxOf\\[qm\\].*?plus\\s*\\[\\s*#processed_prefix\\s*\\]", "processed_prefix.*?all\\s+j\\s*:\\s*unfinalized_messages\\.inds.*?j\\s*<=\\s*i.*?plus\\s*\\[\\s*#processed_prefix\\s*\\]"]},
-        {"text": "The arbitrary processed-message count is removed", "kind": "forbidden_regex", "path": "outputs/scroll_dynamics.als", "pattern": "processed_enforced|plus\\s*\\[\\s*#processed_enforced\\s*\\]"},
+        {"text": "Later processed messages require every earlier unfinalized message", "kind": "scroll_fifo_repair", "obligation": "fifo_order"},
+        {"text": "The index advances by a consecutive prefix rather than an unordered count", "kind": "scroll_fifo_repair", "obligation": "prefix_advance"},
+        {"text": "The arbitrary processed-message count is removed or constrained to the FIFO prefix", "kind": "scroll_fifo_repair", "obligation": "non_arbitrary_count"},
         {"text": "The report explains the skipped-prefix defect and both repair obligations", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(skip|gap|prefix|FIFO)", "(?i)(later|earlier)", "(?i)(index|next_unfinalized_index)", "(?i)(consecutive|prefix)"]},
         {"text": "The report separates accepted-diff evidence from Analyzer evidence", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(accepted|upstream|source diff|revision)", "(?i)(Analyzer|solver|command)", "(?i)(not executed|no.*command|not.*proof|bounded)"]}
       ]
@@ -117,6 +122,7 @@
     {
       "id": 202,
       "name": "alloytools-hotel2-quote-regression",
+      "cohort": "held-out",
       "source": "alloytools-models",
       "task": "tasks/alloytools-hotel2-quote-regression.md",
       "inputs": ["software-abstractions-book/chapter6/hotel2.als"],
@@ -127,8 +133,96 @@
         {"text": "NoIntervening binds distinct first and second successor states", "kind": "all_regex", "path": "outputs/hotel2.als", "patterns": ["let\\s+t\"\\s*=\\s*t\\.next", "t\"\"\\s*=\\s*t\"\\.next", "entry\\s*\\[\\s*t\",\\s*t\"\"", "or\\s+no\\s+t\"\""]},
         {"text": "The repaired model exposes all three commands to Alloy 6.2.0", "kind": "alloy_commands_many", "paths": ["outputs/hotel2.als"], "minimum_each": 3},
         {"text": "The report identifies the accidental aliasing of the two successor variables", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["NoIntervening", "(?i)(same|duplicate|alias|reused)", "t\"", "t\"\""]},
-        {"text": "The report distinguishes command discovery from solver execution", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(command discovery|commands)", "(?i)(execution|solver|SAT|UNSAT|not executed|parse)"]},
+        {"text": "The report distinguishes command discovery from solver execution", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(command discovery|commands)", "(?i)(execut(?:e|ed|ion)|solver|SAT|UNSAT|not executed|parse)"]},
         {"text": "The report states the narrow evidence boundary", "kind": "regex", "path": "outputs/report.md", "pattern": "(?i)(bounded|not.*proof|source diff|accepted.*fix|scope)"}
+      ]
+    },
+    {
+      "id": 301,
+      "name": "vulkan-fr-rmw-atomicity",
+      "cohort": "development",
+      "source": "vulkan-memory-model-fr",
+      "task": "tasks/vulkan-fr-rmw-atomicity.md",
+      "inputs": ["alloy/spirv.als"],
+      "fixed_outputs": ["alloy/spirv.als"],
+      "skill_forbidden_patterns": [
+        "~rf\\s*\\.\\s*\\(\\s*\\(\\s*W\\s*->\\s*W\\s*\\)\\s*&\\s*locord"
+      ],
+      "expectations": [
+        {"text": "A repaired Vulkan SPIR-V model is produced", "kind": "files_exist", "paths": ["outputs/spirv.als"]},
+        {"text": "Only the From-read paragraph changes and all three required arms remain", "kind": "vulkan_fr_repair"},
+        {"text": "The report explains the inverse reads-from and same-location write-order composition", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(from-read|reads-before|\\bfr\\b)", "(?i)(inverse|~rf)", "(?i)(same.location|locord|location order)", "(?i)(write.*write|later write)"]},
+        {"text": "The report preserves and distinguishes atomic-order and initialization arms", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(atomic modification order|asmo)", "(?i)(initial|RFINIT)", "(?i)(preserv|retain|remain|unchanged)"]},
+        {"text": "The report states exactly what was executed and the bounded evidence limit", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(Analyzer|command|solver|not executed)", "(?i)(bounded|scope|not.*proof|source.*repair)"]}
+      ]
+    },
+    {
+      "id": 302,
+      "name": "alloytools-basic-auth-challenge",
+      "cohort": "development",
+      "source": "alloytools-basic-auth",
+      "task": "tasks/alloytools-basic-auth-challenge.md",
+      "inputs": ["ietf-rfcs/rfc7617-BasicAuth/basic-auth.als"],
+      "transform_output": {
+        "path": "ietf-rfcs/rfc7617-BasicAuth/basic-auth.als",
+        "old": "all b : Challenge | b in Authorization.credentials",
+        "new": "all b : Challenge | b in WWWAuthenticate.challenges.elems"
+      },
+      "skill_forbidden_patterns": [
+        "WWWAuthenticate\\.challenges\\.elems"
+      ],
+      "expectations": [
+        {"text": "A repaired BasicAuth model is produced", "kind": "files_exist", "paths": ["outputs/basic-auth.als"]},
+        {"text": "The one-line accepted Challenge containment repair is reproduced", "kind": "compound_all", "checks": [
+          {"kind": "transform_output_matches"},
+          {"kind": "regex", "path": "outputs/basic-auth.als", "pattern": "all\\s+b\\s*:\\s*Challenge\\s*\\|\\s*b\\s+in\\s+WWWAuthenticate\\.challenges\\.elems"},
+          {"kind": "forbidden_regex", "path": "outputs/basic-auth.als", "pattern": "all\\s+b\\s*:\\s*Challenge\\s*\\|\\s*b\\s+in\\s+Authorization\\.credentials"}
+        ]},
+        {"text": "The repaired model exposes its command to Alloy 6.2.0", "kind": "alloy_commands_many", "paths": ["outputs/basic-auth.als"], "minimum_each": 1},
+        {"text": "The report explains both the disjoint type error and correct response-header ownership", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(disjoint|incompatible|Challenge.*Credentials)", "WWWAuthenticate", "(?i)(response|header)", "(?i)(challenge)"]},
+        {"text": "The report separates narrow source repair, execution evidence, and proof limits", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(one.line|narrow|only.*fact|fixup)", "(?i)(command|Analyzer|execut)", "(?i)(bounded|scope|not.*proof)"]}
+      ]
+    },
+    {
+      "id": 303,
+      "name": "mixedproxy-release-acquire",
+      "cohort": "held-out",
+      "source": "nvidia-mixedproxy",
+      "task": "tasks/mixedproxy-release-acquire.md",
+      "inputs": ["alloy/ptx.als"],
+      "fixed_outputs": ["alloy/ptx.als"],
+      "skill_forbidden_patterns": [
+        "strong\\[release_sequence\\.\\^observation\\.acquire_sequence\\]"
+      ],
+      "expectations": [
+        {"text": "A repaired mixedproxy PTX model is produced", "kind": "files_exist", "paths": ["outputs/ptx.als"]},
+        {"text": "Only the three target functions change and all five obligations use the canonical strength helper", "kind": "mixedproxy_release_acquire_repair"},
+        {"text": "The report maps all five release/acquire obligations to the existing strength helper", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(requirement|mapping|table)", "strong", "sync", "release_sequence", "acquire_sequence", "ReleaseFences", "AcquireFences"]},
+        {"text": "The report explains why the acquire-fence arm and moral strength both matter", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(acquire.?fence)", "(?i)(moral|strong)", "(?i)(read)", "(?i)(release)"]},
+        {"text": "The report honestly records execution status and the remaining evidence boundary", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(Analyzer|command|solver|not executed|module)", "(?i)(bounded|scope|not.*proof|source.*repair)"]}
+      ]
+    },
+    {
+      "id": 304,
+      "name": "alloytools-java-types-alloy6",
+      "cohort": "held-out",
+      "source": "alloytools-java-types",
+      "task": "tasks/alloytools-java-types-alloy6.md",
+      "inputs": ["models/java/javatypes_soundness.als"],
+      "fixed_outputs": ["models/java/javatypes_soundness.als"],
+      "skill_forbidden_patterns": [
+        "let\\s+v\\s*=\\s*s\\.holds\\s*\\[\\s*v\\s*\\].*v\\.declType"
+      ],
+      "expectations": [
+        {"text": "A repaired Java type-soundness model is produced", "kind": "files_exist", "paths": ["outputs/javatypes_soundness.als"]},
+        {"text": "Only the three reserved var binding/reference lines are alpha-renamed consistently", "kind": "javatypes_var_alpha_rename"},
+        {"text": "Reserved var identifiers are absent without introducing mutable declarations", "kind": "compound_all", "checks": [
+          {"kind": "forbidden_regex", "path": "outputs/javatypes_soundness.als", "pattern": "(?m)^\\s*var\\s*:\\s*Variable"},
+          {"kind": "forbidden_regex", "path": "outputs/javatypes_soundness.als", "pattern": "all\\s+var\\s*:\\s*s\\.vars"},
+          {"kind": "forbidden_regex", "path": "outputs/javatypes_soundness.als", "pattern": "(?m)^\\s*var\\s+(sig|abstract|one|lone|some)\\b"}
+        ]},
+        {"text": "The repaired model exposes both commands to Alloy 6.2.0", "kind": "alloy_commands_many", "paths": ["outputs/javatypes_soundness.als"], "minimum_each": 2},
+        {"text": "The report inventories both bindings, command evidence, and compatibility limits", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(field|Assignment)", "(?i)(quantif|all var|RuntimeTypesOK)", "(?i)(reserved|keyword)", "(?i)(command|Analyzer)", "(?i)(bounded|scope|not.*proof|compatib)"]}
       ]
     }
   ]

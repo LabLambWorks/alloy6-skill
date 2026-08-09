@@ -6,7 +6,7 @@ license: MIT
 compatibility: Alloy Analyzer 6.x. CLI verification requires Java and the Alloy distribution JAR; authoring and review require no additional tools.
 metadata:
   author: LabLambWorks
-  version: "1.2.1"
+  version: "1.3.2"
 ---
 
 # Alloy 6
@@ -46,6 +46,9 @@ Never say “proved safe” from an ordinary bounded check. Say “no counterexa
 - For maintenance work, lock the source revision, target dialect, accepted behavior, allowed files, and execution baseline before editing. Search for existing relations that already name each requirement clause; prefer those vocabulary elements over an inline reimplementation.
 - Before editing a relation in an existing model, run a definition-first vocabulary pass over the whole model: inventory named fields, functions, and predicates whose types or definitions mention the required endpoints or primitive relations. Record the candidate definitions before composing a formula from primitives.
 - When the task is to reproduce a named accepted correction, do not replace a matching canonical helper with a newly expanded formula merely because the expansion seems stricter. Reproduce the source vocabulary; report any semantic concern separately unless equivalence is checked.
+- Treat “the helper's extra restriction is already implied here” as an equivalence claim, not as a reason to prefer an inline formula. For historical reproduction with no accepted diff available, choose the type-compatible named helper that covers the requirement unless an executed check demonstrates a mismatch; if execution is impossible and the helper cannot be justified, report that exact reproduction remains unresolved.
+- Preserve the endpoints named by the requirement when placing a relation-filtering helper. If the clause classifies a complete derived path, apply the helper to that complete path; filtering each internal link or only the middle link is not interchangeable unless the helper relation is proved composition-closed under the model facts. Record the helper argument and its source/target types in the vocabulary map before editing.
+- When deleting subtypes, recompute the parent signature's inhabitance and multiplicity. An `abstract` parent with no remaining concrete extension is forced empty; if surviving consumers still require parent atoms, make the smallest source-compatible multiplicity repair and update scopes or capacity comments that counted the removed children.
 - State the system boundary, intended claim, excluded details, and assumptions.
 - Classify the model as structural, behavioral, or a legacy explicit-state model.
 - If information is missing but a safe default exists, state the assumption and proceed. Ask only when different answers would materially change the model.
@@ -131,4 +134,6 @@ Before handing off a model, confirm:
 - invariants that must persist are under `always`;
 - each command has explicit scopes, temporal steps when relevant, and an expected outcome;
 - every inline reconstruction in a maintenance patch records why each type-compatible named helper was rejected or includes an executed equivalence check;
+- every relation-filtering helper is applied at the requirement's stated endpoint boundary, or an executed check establishes that a distributed placement is equivalent;
+- every removed subtype has a checked parent-inhabitance, scope, and capacity impact;
 - the result wording names the bounds and does not overclaim.
