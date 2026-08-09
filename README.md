@@ -104,14 +104,15 @@ The bundled examples contain explicit expected outcomes and can be used as fail-
 
 The repository includes authored stress cases plus a provenance-locked real-world suite under [`evals/`](evals/). The real-world cases fetch exact public revisions and use accepted fixes, normative text, or actual Analyzer artifacts rather than invented defects.
 
-The 2026-08-09 evaluation found:
+The 2026-08-09 evaluation and integrity audit found:
 
-- Alloy6: 28/28 assertions versus 27/28 without an Alloy skill.
-- Alloy6: 21/21 versus 18/21 with both upstream comparison skills installed under automatic routing.
-- Alloy6 and the comparison configuration both scored 21/21 when the comparison agent was forced to read both upstream skills completely; Alloy6 used fewer model tokens.
-- On six real public cases, the initial four-case discovery round exposed a shared RISC-V repair miss. After tuning, Alloy6 reproduced that accepted repair at 7/7 versus 4/7 for `alloy-more`; both skills scored 14/14 on two held-out upstream corrections.
+- The historical authored suite scored Alloy6 28/28 versus 27/28 without a skill. It was not rerun during the later integrity audit.
+- Historical single-run routing comparisons scored Alloy6 21/21 versus 18/21 when the two upstream skills were installed for automatic routing; forcing both upstream skills to load produced a 21/21 tie.
+- The original real-world discovery rubric reported 25/28 for both Alloy6 and `alloy-more`, but three failed RISC-V checks represented one repair error rather than three independent failures.
+- The later published 7/7 Alloy6 RISC-V retune result is withdrawn: the evaluated installable skill disclosed the accepted repair. Version 1.2.1 removes that leakage.
+- On the final leak-free 1.2.1 tree, NVIDIA, Miniscript, and IoTCOM scored 21/21. RISC-V scored 4/5 in two fresh runs, missing only exact reproduction of the accepted historical helper. The primary four-case total is therefore 25/26, with zero invalid runs.
 
-These are controlled early results from one run per configuration, not a statistically powered benchmark. See the [authored-case report](evals/results/2026-08-09.md) and [real-world report](evals/results/2026-08-09-real-world.md) for provenance, benchmark corrections, and the exact evidence boundary.
+These are controlled early results, not a statistically powered benchmark or a claim that Alloy6 is universally better. See the [authored-case report](evals/results/2026-08-09.md), [historical real-world report](evals/results/2026-08-09-real-world.md), and [integrity-audit report](evals/results/2026-08-09-audit-remediation.md) for provenance and the exact evidence boundary.
 
 ## Sources
 

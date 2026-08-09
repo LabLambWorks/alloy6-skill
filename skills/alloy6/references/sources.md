@@ -52,20 +52,3 @@ The model predates Alloy 6. Use it as a security-assumption and counterexample c
 - [Paul deGrandis's `alloy-more` skill](https://github.com/ohpauleez/devbox/blob/main/.opencode/skills/alloy-more/SKILL.md)
 
 These MIT-licensed community skills prompted the independently rewritten sections on `disj`, message representation, exact trace tails, event depiction, literate Markdown, and cross-state pitfalls. Their examples and strong semantic claims were not copied blindly; adopted patterns were checked against Alloy 6.2.0 and the primary sources above.
-
-## Real-world maintenance evaluation
-
-The large-model maintenance and Analyzer XML workflow added in version 1.2.0
-was evaluated against exact public artifacts rather than invented defects:
-
-- [NVIDIA litmustestgen PR 2](https://github.com/NVlabs/litmustestgen/pull/2): Alloy 6 prime-operator migration in memory-model litmus generation.
-- [Bitcoin Miniscript issue 1](https://github.com/dgpv/miniscript-alloy-spec/issues/1): removal of unsupported signing-time `has_sig` state from the static specification.
-- [RISC-V PPO rule 3 correction](https://github.com/daniellustig/riscv-memory-model/commit/e99df873797664cc6c87d546810a6b1850b00723) and the [normative RVWMO clause](https://docs.riscv.org/reference/isa/unpriv/rvwmo.html#_preserved_program_order).
-- [IoTCOM](https://github.com/Mohannadcse/IoTCOM): the repository's T7 counterexample XML, property template, and converter code.
-- [zk-rollup-security FIFO correction](https://github.com/StefanosChaliasos/zk-rollup-security/commit/4905206a6b5d318633bf1a566ce3b503b31a9a76).
-- [AlloyTools models PR 29](https://github.com/AlloyTools/models/pull/29): the hotel2 Alloy 6 quote regression.
-
-The version-pinned revisions, paths, and license receipts live in
-`evals/real-world/sources.json` in the public skill repository. Repositories
-without a detected license are fetched transiently for evaluation and are not
-redistributed.

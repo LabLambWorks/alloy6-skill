@@ -1,0 +1,91 @@
+{
+  "date": "2026-08-09",
+  "status": "post-audit-leak-free-regression",
+  "skill": {
+    "version": "1.2.1",
+    "tree_sha256": "38b18d5f470a9e7eff055f370388d0895ead66a959d87e4fb40a46be1a80990d"
+  },
+  "environment": {
+    "codex_cli": "0.147.0",
+    "model": "gpt-5.6-terra",
+    "reasoning_effort": "high",
+    "alloy": "6.2.0",
+    "runner_sha256": "9f54b4e2bb236affdaa2f67b2e631ff166a5b330e76fda0c6800bc23333d1365",
+    "eval_manifest_sha256": "c7bbc2e506c441af2abd203e5910e03f2ed00af0cec75875e2340bfb5d60e902",
+    "source_manifest_sha256": "6cbf92ca3f630580e9605508b656e774ec3032fb8417a8e3c914278b7aa211d6",
+    "alloy_jar_sha256": "6b8c1cb5bc93bedfc7c61435c4e1ab6e688a242dc702a394628d9a9801edb78d"
+  },
+  "primary_result": {
+    "passed": 25,
+    "total": 26,
+    "invalid_runs": 0,
+    "cases": [
+      {
+        "name": "nvidia-litmus-alloy6",
+        "passed": 7,
+        "total": 7,
+        "duration_seconds": 106.261,
+        "total_tokens": 340581,
+        "executor_exit": 0,
+        "outputs_tree_sha256": "5f31f4aaad23cc884690362782e565f22aeacf333182ff51184df9571ba80d97",
+        "transcript_sha256": "e5c79bcfd87ac2fb8479bed0cdddf95871b1e6752a7e147fb662e459f1eb82cb",
+        "grading_sha256": "35c0069df17280e181eeed2fb6f426b32fb0eb6a67e08c85168eaaa3478152e7"
+      },
+      {
+        "name": "bitcoin-miniscript-has-sig",
+        "passed": 7,
+        "total": 7,
+        "duration_seconds": 201.385,
+        "total_tokens": 824750,
+        "executor_exit": 0,
+        "outputs_tree_sha256": "ec4b86cd93674e7085679685f6b43aa17301cd94e29c4d65a9c17295e8bf8234",
+        "transcript_sha256": "7268d7f2dc29f415bf9ad8d714ac2457cf328e243823185a29ab4caf36841d52",
+        "grading_sha256": "d312b72edf96f20c0846530791fc4317cec51594a6eb9837e60069c6ab44659b"
+      },
+      {
+        "name": "riscv-ppo-rule3",
+        "passed": 4,
+        "total": 5,
+        "duration_seconds": 131.427,
+        "total_tokens": 342745,
+        "executor_exit": 0,
+        "outputs_tree_sha256": "d8948aa1312d568c03437f5c393b5f19241715008a066ef2557a42c85a36fc41",
+        "transcript_sha256": "608bf67abdb3cc5f569b58fc77a811b6afd9b1b9e9fbdc9e353277de02f4cdf4",
+        "grading_sha256": "8ae38c566111ba77c2861369bf1bce0b261d4387efe69cc2c67cd4db7534a798"
+      },
+      {
+        "name": "iotcom-t7-counterexample",
+        "passed": 7,
+        "total": 7,
+        "duration_seconds": 158.686,
+        "total_tokens": 644725,
+        "executor_exit": 0,
+        "outputs_tree_sha256": "cb35a88309657ef2682b96ce23aa87ff1f3fbf49c3ef2085572c3ceb73e3246f",
+        "transcript_sha256": "672b5e82843053f6e5b1f62dd825bd29bad089b0e9073be92620bab56e06daaa",
+        "grading_sha256": "923277ac61e11047cc41d32db2ca5b9bccfb28f6560f956654a47bfc667bd0a9"
+      }
+    ]
+  },
+  "riscv_repeat": {
+    "passed": 4,
+    "total": 5,
+    "duration_seconds": 174.673,
+    "total_tokens": 417309,
+    "executor_exit": 0,
+    "outputs_tree_sha256": "0953ed6f7583dbe1edc2f9cda8efaeec9bc46f0f2b52b707a8a0180797938403",
+    "transcript_sha256": "8adaa32137311480b69623adc35998a53927f439e2d15b4c01bc83684956a25e",
+    "grading_sha256": "111517f08af406fb2a1ccf5a94e1f00503c628d1635ed8104eb0f4e1e2136586"
+  },
+  "workspace_receipts": {
+    "primary_source_receipts_sha256": "b148eeb2af9f5d61d0ddde7a13909ce06ed6d68079c068b824aa4f1f26e8c9cd",
+    "primary_regrade_receipt_sha256": "5598d91f4816d8943e8f7c4df8d0d72cd365a2fb3ac4f7570579395f0787e892",
+    "primary_benchmark_sha256": "6567fa4024170fab53f41ac93d36e16d30d5bb4949f685b2ada2dbedc64a3122",
+    "riscv_repeat_source_receipts_sha256": "579668bebeccc1739c99aef77392b81f56ad556111267f5c6adb0016ee36ff26",
+    "riscv_repeat_regrade_receipt_sha256": "1412d0ebd4d4c01bb448e291ee8dba23ddc835f1777ed52a1e1595cfffdb05e0",
+    "riscv_repeat_benchmark_sha256": "3f09740b133934d01065e627bf2cc8f271da7c8b0625d6829d4d038977645235"
+  },
+  "invalidated_history": {
+    "result": "alloy6-riscv-retune-7-of-7",
+    "reason": "accepted repair disclosed by the installed skill"
+  }
+}

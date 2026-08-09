@@ -4,25 +4,28 @@
     "cli": "codex 0.147.0",
     "model": "gpt-5.6-terra",
     "reasoning_effort": "high",
-    "runs_per_configuration_per_case": 1
+    "runs_per_configuration_per_case": 1,
+    "current_riscv_runs": 2
   },
   "analyzer": "Alloy 6.2.0",
   "revisions": {
     "alloy6_start": "abaca9dcb42d0d94a711aa37d3fecf99b65afeb5",
     "alloy6_skill_version": "1.1.0",
-    "alloy6_real_world_skill_version": "1.2.0",
+    "alloy6_real_world_skill_version": "1.2.1",
     "upstream_devbox": "f327528c8e126018f2f8924332b729b12193067f"
   },
   "rounds": [
     {
       "name": "no-skill-baseline",
       "cases": 4,
+      "status": "historical-authored-suite-not-rerun",
       "alloy6": {"passed": 28, "total": 28, "pass_rate": 1.0},
       "no-skill": {"passed": 27, "total": 28, "pass_rate": 0.9643}
     },
     {
       "name": "upstream-automatic-routing",
       "cases": 3,
+      "status": "historical-single-run",
       "alloy6": {"passed": 21, "total": 21, "pass_rate": 1.0},
       "external-suite": {"passed": 18, "total": 21, "pass_rate": 0.8571},
       "routing_observation": "alloy loaded in all three runs; alloy-more loaded in zero"
@@ -30,33 +33,57 @@
     {
       "name": "upstream-forced-both",
       "cases": 3,
+      "status": "historical-single-run",
       "alloy6": {"passed": 21, "total": 21, "pass_rate": 1.0},
       "external-both": {"passed": 21, "total": 21, "pass_rate": 1.0}
     },
     {
       "name": "real-world-discovery-pre-retune",
       "cases": 4,
+      "status": "historical-original-rubric",
+      "substantive_failures": 1,
+      "correlated_failed_checks": 3,
       "alloy6": {"passed": 25, "total": 28, "pass_rate": 0.8929},
       "alloy-more": {"passed": 25, "total": 28, "pass_rate": 0.8929}
     },
     {
       "name": "real-world-riscv-retune-target",
       "cases": 1,
+      "status": "invalidated",
+      "reason": "accepted repair leaked through the installed skill",
       "alloy6": {"passed": 7, "total": 7, "pass_rate": 1.0, "independent_runs": 2},
       "alloy-more": {"passed": 4, "total": 7, "pass_rate": 0.5714}
     },
     {
       "name": "real-world-held-out",
       "cases": 2,
+      "status": "historical-single-run",
       "alloy6": {"passed": 14, "total": 14, "pass_rate": 1.0},
       "alloy-more": {"passed": 14, "total": 14, "pass_rate": 1.0}
+    },
+    {
+      "name": "real-world-post-audit-leak-free-regression",
+      "cases": 4,
+      "status": "current-primary",
+      "alloy6": {"passed": 25, "total": 26, "pass_rate": 0.9615},
+      "substantive_failures": 1,
+      "invalid_runs": 0,
+      "skill_tree_sha256": "38b18d5f470a9e7eff055f370388d0895ead66a959d87e4fb40a46be1a80990d"
+    },
+    {
+      "name": "real-world-riscv-post-audit-repeat",
+      "cases": 1,
+      "status": "current-disclosed-retune-target",
+      "alloy6": {"passed": 4, "total": 5, "pass_rate": 0.8, "independent_runs": 2},
+      "invalid_runs": 0
     }
   ],
   "limitations": [
-    "One run per configuration per case",
-    "Three challenge cases independently repeated only for Alloy6",
-    "Only the revised Alloy6 RISC-V real-world result was independently repeated",
-    "RISC-V is a disclosed retune target; the two real-world held-out cases tied",
+    "One current run for three cases and two current RISC-V runs",
+    "Historical challenge-case repeats were Alloy6-only",
+    "The historical Alloy6 RISC-V 7/7 retune result is invalidated by answer leakage",
+    "RISC-V is a disclosed retune target and still misses the exact accepted helper",
+    "Current no-skill and upstream comparison configurations were not rerun",
     "Automatic-routing round timing excluded because two exact durations were not persisted",
     "All model-checking claims remain bounded by each command's scopes and temporal horizon"
   ]

@@ -6,7 +6,7 @@ license: MIT
 compatibility: Alloy Analyzer 6.x. CLI verification requires Java and the Alloy distribution JAR; authoring and review require no additional tools.
 metadata:
   author: LabLambWorks
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # Alloy 6
@@ -44,6 +44,8 @@ Never say “proved safe” from an ordinary bounded check. Say “no counterexa
 
 - Inspect existing `.als` files, Markdown files with fenced Alloy, project instructions, and Analyzer version before editing.
 - For maintenance work, lock the source revision, target dialect, accepted behavior, allowed files, and execution baseline before editing. Search for existing relations that already name each requirement clause; prefer those vocabulary elements over an inline reimplementation.
+- Before editing a relation in an existing model, run a definition-first vocabulary pass over the whole model: inventory named fields, functions, and predicates whose types or definitions mention the required endpoints or primitive relations. Record the candidate definitions before composing a formula from primitives.
+- When the task is to reproduce a named accepted correction, do not replace a matching canonical helper with a newly expanded formula merely because the expansion seems stricter. Reproduce the source vocabulary; report any semantic concern separately unless equivalence is checked.
 - State the system boundary, intended claim, excluded details, and assumptions.
 - Classify the model as structural, behavioral, or a legacy explicit-state model.
 - If information is missing but a safe default exists, state the assumption and proceed. Ask only when different answers would materially change the model.
@@ -128,4 +130,5 @@ Before handing off a model, confirm:
 - every mutable relation is updated or framed in every action;
 - invariants that must persist are under `always`;
 - each command has explicit scopes, temporal steps when relevant, and an expected outcome;
+- every inline reconstruction in a maintenance patch records why each type-compatible named helper was rejected or includes an executed equivalence check;
 - the result wording names the bounds and does not overclaim.

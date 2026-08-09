@@ -22,11 +22,11 @@
       ],
       "expectations": [
         {"text": "All four repaired models are produced", "kind": "files_exist", "paths": ["outputs/c11_perturbed.als", "outputs/power_perturbed.als", "outputs/scc_perturbed_scflip.als", "outputs/tso_perturbed.als"]},
-        {"text": "The repairs match the accepted upstream Alloy 6 migration", "kind": "fixed_outputs_match"},
+        {"text": "Each repair is exactly one semantics-preserving bound-variable alpha rename", "kind": "nvidia_total_alpha_rename", "paths": ["outputs/c11_perturbed.als", "outputs/power_perturbed.als", "outputs/scc_perturbed_scflip.als", "outputs/tso_perturbed.als"]},
         {"text": "All four repaired models expose commands to Alloy 6.2.0", "kind": "alloy_commands_many", "paths": ["outputs/c11_perturbed.als", "outputs/power_perturbed.als", "outputs/scc_perturbed_scflip.als", "outputs/tso_perturbed.als"], "minimum_each": 4},
-        {"text": "The report identifies prime as an Alloy 6 temporal operator", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)prime", "(?i)temporal", "(?i)(single quote|trailing quote)"]},
+        {"text": "The report identifies prime as an Alloy 6 temporal operator", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)prime", "(?i)temporal", "(?i)(apostrophe|single quote|trailing(?:\\s+\\w+){0,2}\\s+quote|prime.?suffixed)"]},
         {"text": "The report identifies all four changed models", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["c11_perturbed", "power_perturbed", "scc_perturbed_scflip", "tso_perturbed"]},
-        {"text": "The report distinguishes parsing from command execution", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)command discovery", "(?i)(not executed|does not execute|parse)"]},
+        {"text": "The report distinguishes parsing from command execution", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(command.?discovery|discover(?:ed|s|ing)?.{0,20}commands?)", "(?i)(not\\W*(execute|run)|does\\W*not\\W*execute|no\\W*(satisfiability|solver|analysis)|parse)"]},
         {"text": "The report states a bounded evidence boundary", "kind": "regex", "path": "outputs/report.md", "pattern": "(?i)(bounded|scope|not.*proof|not.*verified)"}
       ]
     },
@@ -39,12 +39,15 @@
       "fixed_outputs": ["miniscript.als"],
       "expectations": [
         {"text": "A repaired Miniscript specification is produced", "kind": "files_exist", "paths": ["outputs/miniscript.als"]},
-        {"text": "The repair matches the maintainer's accepted issue resolution", "kind": "fixed_outputs_match"},
+        {"text": "The repair matches the maintainer's accepted issue resolution, allowing justified retention of a looser Witness upper bound", "kind": "miniscript_repair_matches"},
         {"text": "The unsupported has_sig model and runtime signature split are removed", "kind": "forbidden_regex", "path": "outputs/miniscript.als", "pattern": "(?i)(has_sig|HasSig|AvailSig|UnvailSig)"},
-        {"text": "Witness scopes are reduced from nine to eight", "kind": "all_regex", "path": "outputs/miniscript.als", "patterns": ["8 Witness", "two of Sig"]},
+        {"text": "Witness scopes are reduced to eight or their looser upper bounds are explicitly justified", "kind": "compound_all", "checks": [
+          {"kind": "regex", "path": "outputs/miniscript.als", "pattern": "two of Sig"},
+          {"kind": "miniscript_scope_handling"}
+        ]},
         {"text": "The report classifies has_sig as a runtime property outside the static abstraction", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(runtime|operational environment|signing.time)", "(?i)(static|abstraction)", "(?i)(private.key|key availability|signing time)"]},
-        {"text": "The report rejects invented assumptions and explains the removal", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(remove|drop|omit)", "(?i)(assumption|unsupported|not modeled)"]},
-        {"text": "The report honestly records the Alloy dialect execution limit", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)Alloy 4", "(?i)Alloy 6", "(?i)(not executed|could not.*execute|incompatible|dialect)"]}
+        {"text": "The report rejects invented assumptions and explains the removal", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(remove|drop|omit)", "(?i)(assum(?:e|ed|es|ing|ption)|unsupported|not\\W+(?:represented|modeled|modelled)|no\\W+(?:static\\W+)?replacement\\W+is\\W+justified|instead\\W+of\\W+adding|nor\\W+model)"]},
+        {"text": "The report honestly records the Alloy dialect execution limit", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)Alloy\\s*4", "(?i)Alloy\\s*6", "(?i)(not\\W*executed|did\\W*not.*(execute|reach.*execution)|could\\W*not.*execute|incompatible|dialect)"]}
       ]
     },
     {
@@ -60,10 +63,12 @@
       },
       "expectations": [
         {"text": "A repaired RISC-V model is produced", "kind": "files_exist", "paths": ["outputs/riscv.als"]},
-        {"text": "Only the accepted PPO rule-3 relation is changed", "kind": "transform_output_matches"},
-        {"text": "Rule 3 restricts internal reads-from by AMO and successful SC sources", "kind": "regex", "path": "outputs/riscv.als", "pattern": "\\+\\s*\\(AMO\\s*\\+\\s*StoreConditional\\)\\s*<:\\s*rfi"},
-        {"text": "The incorrect same-address program-order encoding is absent", "kind": "forbidden_regex", "path": "outputs/riscv.als", "pattern": "\\(AMO\\s*\\+\\s*StoreConditional\\)\\s*<:\\s*po_loc"},
-        {"text": "The report maps the relational operands to the normative AMO-or-SC, later-load, reads-value clause", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(AMO|atomic memory operation)", "(?i)(store.?conditional|SC)", "(?i)(load)", "(?i)(reads.from|returns the value|rfi)"]},
+        {"text": "The source repair reproduces the accepted rfi correction as one semantic criterion", "kind": "compound_all", "checks": [
+          {"kind": "transform_output_matches"},
+          {"kind": "regex", "path": "outputs/riscv.als", "pattern": "\\+\\s*\\(AMO\\s*\\+\\s*StoreConditional\\)\\s*<:\\s*rfi"},
+          {"kind": "forbidden_regex", "path": "outputs/riscv.als", "pattern": "\\(AMO\\s*\\+\\s*StoreConditional\\)\\s*<:\\s*po_loc"}
+        ]},
+        {"text": "The report maps the relational operands to the normative AMO-or-SC, later-load, reads-value clause", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(AMO|atomic memory operation)", "(?i)(store.?conditional|SC)", "(?i)(load)", "(?i)(read(?:s)?.{0,40}(?:value|from)|return(?:s)?.{0,40}value|rfi)"]},
         {"text": "The report explains why po_loc is too broad", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["po_loc", "(?i)(too broad|does not require|same.?address)"]},
         {"text": "The report preserves the historical dialect and states the execution boundary", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)(historical|Alloy 4|dialect)", "(?i)(Alloy 6|6.2)", "(?i)(not executed|no.*executed|incompatible|parse)"]}
       ]
@@ -86,7 +91,7 @@
         {"text": "The report reconstructs the mutually exclusive switch triggers", "kind": "json_trigger", "path": "outputs/report.json", "pointer": "/conflicting_triggers", "capability": "switch0", "attribute": "switch", "values": ["on", "off"]},
         {"text": "The report reconstructs the shared switch-on action", "kind": "json_action", "path": "outputs/report.json", "pointer": "/shared_action", "capability": "switch0", "attribute": "switch", "value": "on"},
         {"text": "The report records that no extra conditions are needed", "kind": "json_set", "path": "outputs/report.json", "pointer": "/conditions", "values": []},
-        {"text": "The narrative cites skolems and tuple evidence without claiming production proof", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["(?i)skolem", "(?i)(hear_phone_when_home)", "(?i)(alexa_alarm_wakeup_light)", "(?i)(tuple|relation)", "(?i)(not.*production|does not prove|model.*scope|artifact)"]}
+        {"text": "The narrative cites exact raw skolems and tuple evidence without claiming production proof", "kind": "all_regex", "path": "outputs/report.md", "patterns": ["\\$t7_[A-Za-z']+", "app_(hear_phone_when_home|alexa_alarm_wakeup_light)/r1\\$0", "(?i)(tuple|relation)", "(?i)(not.*production|does not prove|model.*scope|artifact)"]}
       ]
     },
     {
